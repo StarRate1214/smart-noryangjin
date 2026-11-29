@@ -83,5 +83,14 @@
   "auto:price|잿방어|활|avg",
   "auto:price|찰넙치|활|avg",
   "auto:price|참돔#자연산|활|avg"
+ ],
+ "2026-11-30": [
+  "auto:price|도다리|활|avg",
+  "auto:price|왕게|활|avg",
+  "auto:price|우럭|활|avg",
+  "auto:price|자바리|활|avg",
+  "auto:price|줄돔#국산|활|avg",
+  "auto:price|참돔#자연산|활|avg",
+  "auto:price|흑점줄전갱이|활|avg"
  ]
 }

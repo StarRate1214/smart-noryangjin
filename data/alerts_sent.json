@@ -1,15 +1,4 @@
 {
- "2026-11-16": [
-  "auto:any|감성돔#국산|활|avg",
-  "auto:any|감성돔#수입|활|avg",
-  "auto:any|감숭어|활|avg",
-  "auto:any|능성어|활|avg",
-  "auto:any|민어|활|avg",
-  "auto:any|부시리|활|avg",
-  "auto:any|점성어|활|avg",
-  "auto:any|찰넙치|활|avg",
-  "rmw27bkdh|왕게||avg"
- ],
  "2026-11-17": [
   "auto:any|감숭어|활|volume",
   "auto:any|넙치#양식|활|volume",
@@ -92,5 +81,10 @@
   "auto:price|줄돔#국산|활|avg",
   "auto:price|참돔#자연산|활|avg",
   "auto:price|흑점줄전갱이|활|avg"
+ ],
+ "2026-12-01": [
+  "auto:price|감숭어|활|avg",
+  "auto:price|왕게|활|avg",
+  "auto:price|자바리|활|avg"
  ]
 }

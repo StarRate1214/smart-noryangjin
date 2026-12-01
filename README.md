@@ -29,7 +29,7 @@
 | `templates/dashboard.html` | 페이지 틀. 필터·즐겨찾기·고가·가성비 구간 계산을 브라우저에서 처리 |
 | `data/daily/YYYY-MM-DD.csv` | 그날 거래된 모든 어종의 원본 경락 표 |
 | `index.html` | GitHub Pages가 서빙하는 대시보드 |
-| `.github/workflows/update.yml` | 매일 05:00·10:00·17:00 KST에 오늘·어제 시세를 새로 받음. 05:00 전에 시작한 예약 실행(GitHub 지연 대비 02:00 예약 포함)은 05:00까지 기다렸다가 받고, 실패하면 새 실행기에서 재시도 |
+| `.github/workflows/update.yml` | 매일 05:00~09:00 KST 1시간 간격(5회)과 10:00·17:00 KST에 오늘·어제 시세를 새로 받음. GitHub가 예약을 늦추거나 건너뛰는 일이 잦아 오전 예약을 여러 개 둠. 05:00 전에 시작한 예약 실행은 05:00까지 기다렸다가 받고, 실패하면 새 실행기에서 재시도 |
 | `.github/workflows/collect.yml` | 수집 한 번: 수집, 데이터 검사, 커밋 |
 | `.github/workflows/ci.yml` | PR·`main` 푸시마다 린트, 단위·데이터 테스트, 브라우저 스모크 테스트 |
 | `tests/`, `docs/CI_PLAN.md` | 테스트와 CI 세부 계획 |

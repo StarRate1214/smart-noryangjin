@@ -309,3 +309,32 @@ def test_day_counts_as_complete_from_05_kst(daily_dir, fetched, partial):
     write_daily(daily_dir, FROZEN_TODAY)
     pipeline.FETCH_LOG.write_text(json.dumps({FROZEN_TODAY.isoformat(): f"{FROZEN_TODAY}T{fetched}"}), encoding="utf-8")
     assert pipeline.is_partial(FROZEN_TODAY) is partial
+
+
+def test_season_stats_picks_months_with_volume_surge():
+    """입하량이 평소의 1.3배 이상인 달만 추천하고, 입하량이 많고 값이 쌀수록 앞에 둔다."""
+    dates = [f"2026-{m:02d}-{d:02d}" for m in range(1, 13) for d in range(1, 11)]
+    series = {}
+
+    def add(key, volume, price=10000):
+        series[key] = [[i, price(int(dates[i][5:7])) if callable(price) else price, None, None, 1,
+                        volume(int(dates[i][5:7]))] for i in range(len(dates))]
+
+    add("방어|활", lambda m: 1000 if m in (12, 1) else 100, lambda m: 15000 if m in (12, 1) else 10000)
+    add("도다리|활", lambda m: 900 if m in (1, 4) else 100, lambda m: 7000 if m == 1 else 10000)
+    add("평범|활", lambda m: 300)
+    add("잡어|활", lambda m: 2000 if m == 1 else 100)  # 묶음 이름은 빼다
+    add("희귀|활", lambda m: 30 if m == 1 else 1)  # 경락량이 적으면 빼다
+    result = pipeline.season_stats({"dates": dates, "series": series})
+    assert result["picks"]["활"]["1"] == ["도다리", "방어"]  # 둘 다 입하량이 늘었고 도다리는 값도 쌌다
+    assert result["picks"]["활"]["12"] == ["방어"]
+    assert "2" not in result["picks"]["활"]
+    assert "평범|활" in result["items"] and "잡어|활" not in result["items"] and "희귀|활" not in result["items"]
+    month, price_idx, volume_idx, price, daily = result["items"]["방어|활"][0]
+    assert month == 1 and price_idx == 1.5 and volume_idx == 4.0 and price == 15000 and daily == 1000
+    assert result["from"] == "2026-01-01" and result["to"] == "2026-12-10"
+
+
+def test_sample_season_has_picks():
+    season = pipeline.sample_season()
+    assert season["picks"]["활"] and all(season["picks"]["활"].values())

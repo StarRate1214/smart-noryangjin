@@ -543,6 +543,52 @@ def test_alert_rules_save_to_github_with_token(page):
     assert page.is_disabled("#saveGitHub")  # 저장한 뒤에는 바뀐 것이 없다
 
 
+def test_update_button_runs_workflow_and_reports_done(page):
+    calls = []
+    run = {"id": 7, "status": "in_progress", "conclusion": None, "html_url": "https://github.com/run/7"}
+
+    def github(route):
+        req = route.request
+        calls.append((req.method, req.url, req.headers.get("authorization"), req.post_data))
+        if req.method == "POST":
+            route.fulfill(status=204, body="")
+        elif "/runs?" in req.url:
+            created = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            route.fulfill(status=200, content_type="application/json",
+                          body=json.dumps({"workflow_runs": [{**run, "created_at": created}]}))
+        else:
+            run.update(status="completed", conclusion="success")
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(run))
+
+    page.context.route("https://api.github.com/**", github)
+    page.evaluate("update.delay = { find: 10, poll: 10, deploy: 10 }")
+    page.click("#refreshOpen")
+    assert page.is_visible("#updateDialog")
+    page.click("#updateStart")
+    assert "토큰을 넣으세요" in page.inner_text("#updateState")
+    page.fill("#updateToken", "tok")
+    page.click("#updateStart")
+    page.wait_for_function("document.getElementById('updateState').textContent.includes('완료했습니다')")
+    method, url, auth, body = calls[0]
+    assert method == "POST" and url.endswith("/actions/workflows/update.yml/dispatches") and auth == "Bearer tok"
+    assert json.loads(body) == {"ref": "main"}
+    assert page.get_attribute("#updateRunLink", "href") == "https://github.com/run/7"
+    assert page.evaluate("localStorage.getItem('nr.ghToken')") == json.dumps("tok")
+
+
+def test_update_button_explains_missing_permission(page):
+    page.context.route("https://api.github.com/**", lambda route: route.fulfill(
+        status=403, content_type="application/json", body=json.dumps({"message": "Resource not accessible"})))
+    page.click("#refreshOpen")
+    page.fill("#updateToken", "tok")
+    page.click("#updateStart")
+    page.wait_for_function("document.getElementById('updateState').textContent.includes('하지 못했습니다')")
+    assert "Actions 읽기·쓰기 권한" in page.inner_text("#updateState")
+    assert page.is_enabled("#updateStart")
+    # 일부러 낸 403 응답은 브라우저가 콘솔 오류로 남긴다
+    page.errors[:] = [e for e in page.errors if "403" not in e]
+
+
 @pytest.mark.parametrize("key, title, text", [
     ("token", "GitHub 토큰 만드는 법", "Read and write"),
     ("ntfy", "휴대폰 알림(ntfy) 설정", "NTFY_TOPIC"),

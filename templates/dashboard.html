@@ -17,6 +17,16 @@
   header { background: var(--navy); color: #fff; }
   .bar { max-width: 1100px; margin: 0 auto; padding: 14px 16px 0; }
   .brand { font-size: 1.25rem; font-weight: 700; margin: 0 0 10px; }
+  .brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .refresh { border: 1px solid rgba(255, 255, 255, .5); background: transparent; color: #fff; font: inherit; font-size: .82rem;
+             border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; flex: none; }
+  .refresh:hover, .refresh:focus-visible { background: rgba(255, 255, 255, .15); }
+  .refresh.busy { border-color: #ffd43b; color: #ffd43b; }
+  .update-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
+  .update-row input { flex: 1; min-width: 180px; font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .update-state { min-height: 1.4em; margin: 8px 0 0; font-weight: 600; }
+  .update-state.bad { color: #c92a2a; }
+  .update-state.good { color: #2b8a3e; }
   .brand small { font-weight: 400; font-size: .8rem; opacity: .8; margin-left: 8px; }
   nav { display: flex; gap: 4px; }
   nav button { border: 0; background: transparent; color: #fff; opacity: .75; font: inherit;
@@ -154,10 +164,10 @@
                 border-radius: 50%; border: 1.5px solid var(--sky); background: #fff; color: var(--navy);
                 font: 700 .8rem/1 inherit; cursor: pointer; vertical-align: middle; padding: 0; flex: none; }
   button.help:hover, button.help:focus-visible { background: var(--navy); color: #fff; border-color: var(--navy); }
-  #helpDialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: 80vh;
+  #helpDialog, #updateDialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: 80vh;
                 box-shadow: 0 12px 40px rgba(0, 0, 0, .25); color: var(--text); }
-  #helpDialog::backdrop { background: rgba(20, 30, 45, .45); }
-  #helpDialog[open] { animation: help-in .18s ease-out; }
+  #helpDialog::backdrop, #updateDialog::backdrop { background: rgba(20, 30, 45, .45); }
+  #helpDialog[open], #updateDialog[open] { animation: help-in .18s ease-out; }
   @keyframes help-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   .help-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
                background: var(--navy); color: #fff; padding: 12px 16px; }
@@ -170,8 +180,8 @@
   .help-body .tip { background: #e7f5ff; border-left: 4px solid #1C7ED6; padding: 8px 10px; border-radius: 6px; margin: 10px 0; }
   .help-body a { color: var(--navy); font-weight: 600; word-break: break-all; }
   @media (max-width: 600px) {
-    #helpDialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: 85vh; }
-    #helpDialog[open] { animation-name: help-up; }
+    #helpDialog, #updateDialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: 85vh; }
+    #helpDialog[open], #updateDialog[open] { animation-name: help-up; }
     @keyframes help-up { from { transform: translateY(100%); } to { transform: none; } }
   }
   /* 알림 설정 */
@@ -239,7 +249,10 @@
 <body>
 <header>
   <div class="bar">
-    <p class="brand">스마트 노량진<small>노량진수산물도매시장 경락시세</small></p>
+    <div class="brand-row">
+      <p class="brand">스마트 노량진<small>노량진수산물도매시장 경락시세</small></p>
+      <button type="button" class="refresh" id="refreshOpen" title="지금 시세를 다시 받아 페이지를 갱신합니다">↻ 지금 업데이트</button>
+    </div>
     <nav role="tablist">
       <button type="button" role="tab" id="tab-week" aria-selected="true" data-view="week">주간 경락량</button>
       <button type="button" role="tab" id="tab-price" aria-selected="false" data-view="price">어종별 시세</button>
@@ -381,6 +394,25 @@
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <div class="help-head"><h2 id="helpTitle"></h2><button type="button" class="help-close" id="helpClose" aria-label="닫기">×</button></div>
     <div class="help-body" id="helpBody"></div>
+  </dialog>
+
+  <dialog id="updateDialog" aria-labelledby="updateTitle">
+    <div class="help-head"><h2 id="updateTitle">지금 업데이트</h2><button type="button" class="help-close" id="updateClose" aria-label="닫기">×</button></div>
+    <div class="help-body">
+      <p>저장소의 수집 작업(GitHub Actions)을 지금 실행해 오늘·어제 시세를 새로 받고, 새 알림이 있으면 ntfy 로 보냅니다.
+        수집에 1~2분, 페이지 반영에 1분 정도 걸립니다.</p>
+      <p>지금 페이지 기준 마지막 갱신: <b id="updateLast"></b></p>
+      <div class="update-row">
+        <input type="password" id="updateToken" placeholder="GitHub 토큰 (이 브라우저에만 저장)" aria-label="GitHub 토큰" autocomplete="off">
+        <button type="button" class="help" data-help="token" aria-label="GitHub 토큰 만드는 법">?</button>
+        <button type="button" class="add" id="updateStart">업데이트 시작</button>
+      </div>
+      <p class="update-state" id="updateState" role="status"></p>
+      <p><a id="updateRunLink" target="_blank" rel="noopener" hidden>GitHub 에서 진행 상황 보기</a></p>
+      <div class="tip">토큰에는 이 저장소의 <b>Actions: Read and write</b> 권한이 있어야 합니다. 알림 설정 저장에 쓰는 토큰과 같은 것을 쓰며,
+        그 토큰에 Actions 권한을 더하면 됩니다(? 참고). 토큰이 없으면 <a id="updateManual" target="_blank" rel="noopener">GitHub Actions 화면</a>에서
+        <b>Run workflow</b> 를 눌러도 됩니다.</div>
+    </div>
   </dialog>
 
   <footer id="footer"></footer>
@@ -1585,7 +1617,7 @@ function renderAlerts() {
 // 내용은 이 페이지가 직접 쓴 고정 문구라 innerHTML 로 넣는다
 const HELP = {
   token: ["GitHub 토큰 만드는 법", `
-    <p>'GitHub에 저장'을 누르면 이 페이지가 저장소의 <code>alerts.json</code>을 직접 고칩니다. 그러려면 내 계정의 <b>개인 접근 토큰</b>이 필요합니다.</p>
+    <p>'GitHub에 저장'을 누르면 이 페이지가 저장소의 <code>alerts.json</code>을 직접 고치고, '지금 업데이트'를 누르면 수집 작업을 실행합니다. 그러려면 내 계정의 <b>개인 접근 토큰</b>이 필요합니다.</p>
     <div class="warn">저장소 Settings 의 <b>Deploy keys</b>는 서버용 SSH 열쇠라 여기와 관계없습니다. 토큰은 <b>저장소 설정이 아니라 내 계정 설정</b>에서 만듭니다.</div>
     <ol>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> 를 엽니다.<br>
@@ -1593,9 +1625,10 @@ const HELP = {
       <li><b>Token name</b>: 알아보기 쉬운 이름 (예: 노량진 알림 저장)</li>
       <li><b>Expiration</b>: 1년(366 days) 등 원하는 기간. 기간이 끝나면 새로 만들어야 합니다.</li>
       <li><b>Repository access</b>: <b>Only select repositories</b> → <code>${DATA.repo.split("/")[1]}</code> 하나만 고릅니다. 이 토큰은 다른 저장소를 건드릴 수 없습니다.</li>
-      <li><b>Permissions → Repository permissions → Contents</b>를 <b>Read and write</b>로 바꿉니다. Metadata(Read-only)는 자동으로 붙으니 두고, 다른 권한은 그대로 둡니다.</li>
+      <li><b>Permissions → Repository permissions</b>에서 <b>Contents</b>(알림 설정 저장용)와 <b>Actions</b>('지금 업데이트' 버튼용)를 <b>Read and write</b>로 바꿉니다. Metadata(Read-only)는 자동으로 붙으니 두고, 다른 권한은 그대로 둡니다.<br>
+        이미 만든 토큰이면 같은 화면 목록에서 토큰 이름 → <b>Edit</b> 로 들어가 Actions 권한만 더하면 됩니다(토큰 값은 그대로).</li>
       <li>맨 아래 <b>Generate token</b> → <code>github_pat_</code>로 시작하는 값을 <b>바로 복사</b>합니다. 이 화면을 벗어나면 다시 볼 수 없습니다.</li>
-      <li>이 탭의 'GitHub 토큰' 칸에 붙여 넣고 <b>GitHub에 저장</b>을 누릅니다.</li>
+      <li>'GitHub 토큰' 칸(알림 설정 탭 또는 '지금 업데이트' 창)에 붙여 넣습니다. 한 곳에 넣으면 두 곳 모두에 쓰입니다.</li>
     </ol>
     <div class="tip">토큰은 이 기기의 이 브라우저에만 저장되고 페이지에는 들어가지 않습니다. 잃어버렸거나 의심스러우면 같은 화면에서 <b>Revoke</b>로 지우고 새로 만드세요.</div>
     <p>토큰을 쓰기 싫다면 '설정 복사' → 'GitHub에서 직접 편집'에서 내용 전체를 바꿔 붙여 넣고 <b>Commit changes</b>를 눌러도 됩니다.</p>`],
@@ -1607,7 +1640,7 @@ const HELP = {
       <li>GitHub 저장소 <b>Settings</b> → 왼쪽 메뉴 아래쪽 <b>Security</b>의 <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b>을 누릅니다.</li>
       <li><b>Name</b>에 <code>NTFY_TOPIC</code>, <b>Secret</b>에 2번의 주제 이름을 그대로 넣고 <b>Add secret</b>.</li>
     </ol>
-    <div class="tip">이제 매일 수집(05:00·10:00·17:00 KST, 실제 시작은 조금 늦을 수 있음) 뒤 새 알림이 옵니다. 같은 날 같은 알림은 한 번만 갑니다. 알림을 누르면 이 대시보드가 열립니다.</div>`],
+    <div class="tip">이제 매일 수집(05~10시 매시·17시 KST, 실제 시작은 늦거나 빠질 수 있음) 뒤 새 알림이 옵니다. 급하면 위쪽 <b>지금 업데이트</b>로 바로 받을 수 있습니다. 같은 날 같은 알림은 한 번만 갑니다. 알림을 누르면 이 대시보드가 열립니다.</div>`],
   auto: ["자동 감시는 어떻게 판단하나요", `
     <p>목적은 <b>물량이 몰려 경매가가 떨어지는 날</b>, 즉 사기 좋은 날을 알려 주는 것입니다. 값이 오르는 날은 기본으로 알리지 않습니다.</p>
     <ul>
@@ -1661,10 +1694,104 @@ document.addEventListener("click", (e) => {
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 })();
 
+/* ------------------------------------------------------------------ 지금 업데이트 */
+// 저장소의 수집 워크플로(update.yml)를 workflow_dispatch 로 실행하고, 끝날 때까지 상태를 보여 준다.
+// GitHub 예약 실행이 늦거나 빠지는 날 손으로 바로 받기 위한 것이다.
+const UPDATE_WORKFLOW = "update.yml";
+// delay 는 테스트에서 줄인다
+const update = { busy: false, delay: { find: 5000, poll: 10000, deploy: 60000 } };
+
+function setUpdateState(text, kind = "") {
+  const state = document.getElementById("updateState");
+  state.textContent = text;
+  state.className = "update-state" + (kind ? " " + kind : "");
+}
+
+function setUpdateBusy(busy) {
+  update.busy = busy;
+  document.getElementById("updateStart").disabled = busy;
+  const button = document.getElementById("refreshOpen");
+  button.classList.toggle("busy", busy);
+  button.textContent = busy ? "↻ 업데이트 중..." : "↻ 지금 업데이트";
+}
+
+async function githubApi(path, token, options = {}) {
+  const res = await fetch(`https://api.github.com/repos/${DATA.repo}${path}`, {
+    ...options, headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+  if (!res.ok) {
+    const message = (await res.json().catch(() => ({}))).message || "";
+    throw Object.assign(new Error(`${res.status} ${message}`.trim()), { status: res.status });
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function startUpdate() {
+  if (update.busy) return;
+  const token = document.getElementById("updateToken").value.trim();
+  if (!token) { setUpdateState("GitHub 토큰을 넣으세요. 만드는 법은 ? 를 누르세요.", "bad"); return; }
+  save("nr.ghToken", token);
+  document.getElementById("ghToken").value = token;
+  const link = document.getElementById("updateRunLink");
+  link.hidden = true;
+  setUpdateBusy(true);
+  const since = Date.now() - 60 * 1000;
+  try {
+    setUpdateState("수집 작업을 요청하는 중...");
+    await githubApi(`/actions/workflows/${UPDATE_WORKFLOW}/dispatches`, token,
+      { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    // 방금 만든 실행을 찾는다(요청 직후에는 목록에 바로 나오지 않는다)
+    let run = null;
+    for (let i = 0; i < 12 && !run; i++) {
+      await pause(update.delay.find);
+      const runs = await githubApi(`/actions/workflows/${UPDATE_WORKFLOW}/runs?event=workflow_dispatch&per_page=5`, token);
+      run = (runs.workflow_runs || []).find((r) => Date.parse(r.created_at) >= since) || null;
+      setUpdateState("수집 작업이 시작되기를 기다리는 중...");
+    }
+    if (!run) throw new Error("실행이 목록에 나타나지 않았습니다");
+    link.href = run.html_url; link.hidden = false;
+    const started = Date.now();
+    while (run.status !== "completed") {
+      const sec = Math.round((Date.now() - started) / 1000);
+      setUpdateState(`${run.status === "queued" ? "대기 중" : "수집 중"}... (${sec}초)`);
+      if (Date.now() - started > 30 * 60 * 1000) throw new Error("30분이 지나도 끝나지 않았습니다");
+      await pause(update.delay.poll);
+      run = await githubApi(`/actions/runs/${run.id}`, token);
+    }
+    if (run.conclusion !== "success") throw new Error(`수집 작업이 '${run.conclusion}' 로 끝났습니다. 진행 상황 링크에서 원인을 확인하세요`);
+    setUpdateState("수집을 마쳤습니다. 페이지에 반영되는 중... (1분 정도)");
+    await pause(update.delay.deploy);
+    setUpdateState("완료했습니다. 새로고침하면 새 시세가 보입니다.", "good");
+    const reload = el("button", { type: "button", class: "add" }, "새로고침");
+    reload.addEventListener("click", () => location.reload());
+    document.getElementById("updateState").append(" ", reload);
+  } catch (e) {
+    const hint = e.status === 401 ? " 토큰이 틀렸거나 만료됐습니다."
+      : (e.status === 403 || e.status === 404) ? " 토큰에 이 저장소의 Actions 읽기·쓰기 권한이 있는지 확인하세요." : "";
+    setUpdateState(`업데이트하지 못했습니다: ${e.message}.${hint}`, "bad");
+  } finally {
+    setUpdateBusy(false);
+  }
+}
+
+(() => {
+  const dialog = document.getElementById("updateDialog");
+  document.getElementById("updateLast").textContent = `${DATA.updated} (KST)`;
+  document.getElementById("updateManual").href = `https://github.com/${DATA.repo}/actions/workflows/${UPDATE_WORKFLOW}`;
+  document.getElementById("refreshOpen").addEventListener("click", () => {
+    document.getElementById("updateToken").value = load("nr.ghToken", "");
+    dialog.showModal();
+  });
+  document.getElementById("updateClose").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  document.getElementById("updateStart").addEventListener("click", startUpdate);
+})();
+
 /* ------------------------------------------------------------------ 시작 */
 document.getElementById("notice").hidden = !DATA.sample;
 document.getElementById("footer").innerHTML =
-  `마지막 갱신: ${DATA.updated} (KST) · 매일 05·10·17시 자동 수집 · 출처: ` +
+  `마지막 갱신: ${DATA.updated} (KST) · 매일 05~10시·17시 자동 수집 · 출처: ` +
   (DATA.sample ? "샘플 데이터"
     : '<a href="https://www.susansijang.co.kr/nsis/miw/ko/info/miw3130">노량진수산물도매시장 어종별 경락시세</a>');
 renderWeek();

@@ -126,6 +126,8 @@ def expected_week_totals(rows):
 def test_weekly_table(page, site):
     rows = page.locator("#weekTable tbody tr")
     assert rows.count() == len(pipeline.TABLE_ROWS)
+    names = page.locator("#weekTable tbody td:first-child").all_inner_texts()
+    assert any(n.startswith("광어(넙치)") for n in names) and any(n.startswith("우럭(조피볼락)") for n in names)
     cells = page.locator("#weekTable tbody td:not(:first-child)").all_inner_texts()
     assert any(number(c) > 0 for c in cells if re.fullmatch(r"[\d,]+", c)), "주간 표가 모두 0 입니다"
     foot = page.locator("#weekTable tfoot td").all_inner_texts()
@@ -639,7 +641,7 @@ def test_auto_watch_species_switches(page):
     open_alert_tab(page)
     switches = page.locator("#autoBox .switch input")
     assert switches.count() == 29
-    assert "넙치(광어) 양식" in page.inner_text("#autoBox .watch-grid")
+    assert "광어(넙치) 양식" in page.inner_text("#autoBox .watch-grid")
     assert "우럭(조피볼락)" in page.inner_text("#autoBox .watch-grid")
     page.locator('#autoBox .switch:has(input[data-watch="넙치#양식"])').click()
     auto = json.loads(page.inner_text("#jsonPreview"))["auto"]
@@ -668,8 +670,8 @@ def test_alert_link_in_address_opens_species_chart(page):
 
 
 def test_fired_alert_item_opens_species_chart(browser, site, tmp_path):
-    fired = {"date": "2026-09-29", "label": "(활)넙치(양식)", "metric": "volume", "up": False,
-             "id": "auto:both", "key": "넙치#양식|활", "text": "(활)넙치(양식) 입하량 ..."}
+    fired = {"date": "2026-09-29", "label": "(활)광어(넙치) 양식", "metric": "volume", "up": False,
+             "id": "auto:both", "key": "넙치#양식|활", "text": "(활)광어(넙치) 양식 입하량 ..."}
     alert_info = {"config": json.loads(json.dumps(alerts.DEFAULT_CONFIG)), "error": "", "date": "2026-09-29",
                   "watch": [], "fired": [fired]}
     rows = build_rows(site["kind"])

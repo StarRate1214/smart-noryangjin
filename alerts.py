@@ -369,10 +369,9 @@ def describe_auto(auto):
 def label_of(key):
     target, state = key.split("|")
     species, _, kind = target.partition("#")
-    name = pipeline.LABELS.get(species)
-    shown = f"{species}({name})" if name else species
+    shown = pipeline.display_name(species)
     if kind:
-        shown += f"({kind})"
+        shown += f" {kind}"
     return f"{'(' + state + ')' if state else ''}{shown}"
 
 

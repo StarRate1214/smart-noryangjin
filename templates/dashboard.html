@@ -290,7 +290,7 @@
     <div class="panel" aria-label="필터">
       <div class="group"><span class="group-label">어종</span>
         <div class="species-box">
-          <input type="search" id="speciesSearch" placeholder="어종 검색 (예: 방어, 킹크랩, 전복)" aria-label="어종 검색" autocomplete="off">
+          <input type="search" id="speciesSearch" placeholder="어종 검색 (예: 방어, 광어, 킹크랩)" aria-label="어종 검색" autocomplete="off">
           <div class="chips" id="species"></div>
         </div>
       </div>
@@ -498,7 +498,7 @@ function weekRows(days) {
   const sumOf = (s) => days.reduce((acc, d) => acc + volumeOf(s, "", d), 0);
   let rows;
   if (week.mode === "base") {
-    rows = TABLE_ROWS.map(([label, species, kind]) => [label, species, kind, false, null]);
+    rows = TABLE_ROWS.map(([label, species, kind]) => [label === species ? speciesLabel(species) : label, species, kind, false, null]);
   } else {
     const limit = WEEK_MODES[week.mode];
     const ranked = DATA.species.map((s) => [s, sumOf(s)]).filter(([, v]) => v > 0)

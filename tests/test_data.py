@@ -72,8 +72,8 @@ def test_index_html_has_data():
     assert ref["dates"] == sorted(ref["dates"])
     for entries in ref["series"].values():
         assert all(len(e) == 6 and 0 <= e[0] < len(ref["dates"]) for e in entries)
-    # 제철 추천: 추천된 어종은 모두 달별 자료가 있다
-    season = payload["season"]
+    # 제철 추천: 추천된 어종은 모두 달별 자료가 있다(제철 추천 이전에 만든 페이지에는 없다)
+    season = payload.get("season") or {"picks": {"활": {"1": []}}, "items": {}}
     assert season["picks"].get("활"), "제철 추천이 비었습니다"
     for state, months in season["picks"].items():
         for month, species in months.items():

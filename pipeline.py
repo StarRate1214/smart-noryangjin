@@ -25,8 +25,10 @@
 import calendar
 import datetime
 import json
+import math
 import os
 import random
+import statistics
 import time
 from pathlib import Path
 
@@ -375,6 +377,92 @@ def summarize(rows):
     return {"dates": dates, "series": series}
 
 
+# 제철 추천: 쌓인 원본 전체로 어종별 달마다 입하량과 가격이 평소와 얼마나 다른지 본다.
+# 입하량이 평소(12달 하루 평균)의 SEASON_VOLUME 배 이상인 달을 그 어종의 제철로 보고, 입하량이 많을수록,
+# 값이 평소보다 쌀수록 앞에 둔다. 2025-10~2026-11 자료로 보면 방어 11~2월, 민어 6~9월, 도다리 3~5월,
+# 수꽃게 9~10월처럼 흔히 꼽는 제철과 맞았다. 가격은 크기·포장이 섞여 튀기 쉬워 일별 평균가의 중앙값을 쓴다.
+SEASON_STATES = ("활", "선")
+SEASON_VOLUME = 1.3
+SEASON_PRICE_WEIGHT = 0.3  # 순위에서 가격이 차지하는 비중(입하량 1 기준)
+SEASON_MIN_KG = 3000  # 1년 경락량이 이보다 적은 어종은 빼다(표본이 적어 달마다 크게 출렁인다)
+SEASON_MIN_MONTHS = 8  # 가격이 잡힌 달이 이보다 적으면 평소 값을 잡을 수 없다
+SEASON_MIN_DAYS = 5  # 한 달에 가격이 잡힌 거래일이 이보다 적으면 그 달 가격을 쓰지 않는다
+SEASON_TOP = 12  # 달마다 보일 최대 어종 수
+
+
+def season_generic(species):
+    """여러 어종을 묶은 이름(잡어, 기타, 돔 등)은 추천하지 않는다."""
+    return "잡어" in species or "기타" in species or species in ("돔", "통치")
+
+
+def all_rows():
+    rows = []
+    for path in sorted(DAILY_DIR.glob("*.csv")):
+        rows += table_rows(path.stem, pd.read_csv(path))
+    return rows
+
+
+def season_stats(summary):
+    """summarize() 결과로 제철 추천을 만든다.
+    items: {"방어|활": [[달, 가격 지수, 입하량 지수, 그 달 가격(원/kg), 그 달 하루 입하량(kg)], ...]}
+      (지수는 평소 = 1. 가격 지수 0.8 은 평소보다 20% 싸다는 뜻)
+    picks: {"활": {"1": ["방어", ...], ...}, "선": {...}}  달마다 추천 순서"""
+    dates = summary["dates"]
+    if not dates:
+        return {"from": None, "to": None, "items": {}, "picks": {}}
+    trade_days = {}
+    for d in dates:
+        trade_days[int(d[5:7])] = trade_days.get(int(d[5:7]), 0) + 1
+    items, scored = {}, {}
+    for key, days in summary["series"].items():
+        species, state = key.split("|")
+        if state not in SEASON_STATES or season_generic(species):
+            continue
+        months = {}
+        for i, avg, _, _, _, vol in days:
+            m = months.setdefault(int(dates[i][5:7]), {"prices": [], "vol": 0.0})
+            m["vol"] += vol or 0
+            if avg:
+                m["prices"].append(avg)
+        total = sum(m["vol"] for m in months.values())
+        priced = {k: statistics.median(m["prices"]) for k, m in months.items() if len(m["prices"]) >= SEASON_MIN_DAYS}
+        if total < SEASON_MIN_KG or len(priced) < SEASON_MIN_MONTHS:
+            continue
+        usual_price = statistics.median(priced.values())
+        daily = {k: m["vol"] / trade_days[k] for k, m in months.items()}
+        usual_vol = sum(daily.values()) / 12
+        rows = []
+        for month in sorted(months):
+            price = priced.get(month)
+            p_idx = round(price / usual_price, 2) if price else None
+            v_idx = round(daily[month] / usual_vol, 2)
+            rows.append([month, p_idx, v_idx, price and round(price), round(daily[month])])
+            if v_idx >= SEASON_VOLUME:
+                score = math.log(v_idx) - SEASON_PRICE_WEIGHT * math.log(p_idx or 1)
+                scored.setdefault(state, {}).setdefault(month, []).append((-score, species))
+        items[key] = rows
+    picks = {state: {str(m): [s for _, s in sorted(v)[:SEASON_TOP]] for m, v in sorted(months.items())}
+             for state, months in scored.items()}
+    return {"from": dates[0], "to": dates[-1], "items": items, "picks": picks}
+
+
+def sample_season():
+    """샘플 화면용 제철 추천. 표 어종마다 제철 달을 달리 두고 그 달에 입하량이 늘고 값이 내리는 1년치 요약을 만든다."""
+    end = today_kst()
+    dates = [(end - datetime.timedelta(days=i)).isoformat() for i in range(365, -1, -1)]
+    series = {}
+    for n, species in enumerate(priority_species()[:8]):
+        peak = n * 3 % 12 + 1
+        days = []
+        for i, date in enumerate(dates):
+            month = int(date[5:7])
+            wave = math.cos(2 * math.pi * (month - peak) / 12)
+            price = round((12000 + n * 4000) * (1 - 0.15 * wave))
+            days.append([i, price, round(price * 1.3), round(price * 0.7), 10, round(800 * (1 + 0.8 * wave))])
+        series[f"{species}|활"] = days
+    return season_stats({"dates": dates, "series": series})
+
+
 def sample_rows(dates=None):
     """사이트 접속 없이 화면을 확인하기 위한 결정적 샘플 행. dates 가 없으면 최근 WINDOW_DAYS 일."""
     origins = ["일본", "포항", "통영", "제주도", "완도"]
@@ -425,7 +513,7 @@ def alert_info(source):
             "date": fired[0]["date"] if fired else alerts.latest_date(), "watch": watch}
 
 
-def render_page(rows, source, reference=None, alert_info=None):
+def render_page(rows, source, reference=None, alert_info=None, season=None):
     payload = {
         "fields": ROW_FIELDS,
         "rows": rows,
@@ -439,6 +527,8 @@ def render_page(rows, source, reference=None, alert_info=None):
         "sample": source == "sample",
         "ref": reference or {"dates": [], "series": {}},
         "refMonths": REF_MONTHS,
+        "season": season or {"from": None, "to": None, "items": {}, "picks": {}},
+        "seasonVolume": SEASON_VOLUME,
         # 알림 설정 탭: 저장된 규칙, 최근 거래일에 걸린 알림, 규칙을 저장할 저장소
         "alerts": alert_info or {"config": {"auto": {"enabled": True}, "rules": []},
                                  "fired": [], "date": None, "watch": []},
@@ -464,7 +554,8 @@ def main():
 
     latest = datetime.date.fromisoformat(max(r[0] for r in rows))
     reference = summarize(reference_rows(latest)) if source == "live" else sample_reference(rows)
-    OUTPUT_FILE.write_text(render_page(rows, source, reference, alert_info(source)), encoding="utf-8")
+    season = season_stats(summarize(all_rows())) if source == "live" else sample_season()
+    OUTPUT_FILE.write_text(render_page(rows, source, reference, alert_info(source), season), encoding="utf-8")
     print(f"완료: {OUTPUT_FILE.relative_to(ROOT)} 생성 ({len(rows)}행, {len({r[1] for r in rows})}종, 소스={source})")
 
 

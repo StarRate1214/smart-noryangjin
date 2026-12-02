@@ -51,6 +51,14 @@ def build_rows(kind):
     return pipeline.sample_rows() if kind == "sample" else pipeline.live_rows()
 
 
+@functools.lru_cache(maxsize=None)
+def build_season(kind):
+    """제철 추천은 원본 전체를 읽어 느리므로 한 번만 만든다."""
+    if kind == "sample":
+        return pipeline.sample_season()
+    return pipeline.season_stats(pipeline.summarize(pipeline.all_rows()))
+
+
 def build_reference(kind, rows):
     if kind == "sample":
         return pipeline.sample_reference(rows)
@@ -64,7 +72,8 @@ def site(request, tmp_path, frozen_today):
     # 알림 설정은 저장소의 실제 alerts.json 대신 기본 설정으로 연다(테스트가 사용자 규칙에 흔들리지 않게)
     alert_info = {"config": json.loads(json.dumps(alerts.DEFAULT_CONFIG)), "fired": [], "date": None, "error": "",
                   "watch": [[alerts.watch_id(s, k), s, k] for s, k in alerts.WATCH_LIST]}
-    html = pipeline.render_page(rows, request.param, build_reference(request.param, rows), alert_info)
+    html = pipeline.render_page(rows, request.param, build_reference(request.param, rows), alert_info,
+                                build_season(request.param))
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -543,6 +552,30 @@ def test_alert_rules_save_to_github_with_token(page):
     assert len(saved["rules"]) == 1
     assert saved["auto"]["mode"] == "both" and saved["auto"]["price"]["direction"] == "down"
     assert page.is_disabled("#saveGitHub")  # 저장한 뒤에는 바뀐 것이 없다
+
+
+def test_season_tab_lists_monthly_picks_and_opens_chart(page, site):
+    page.click("#tab-season")
+    assert page.is_visible("#view-season")
+    month = datetime.date.today().month
+    assert page.inner_text("#seasonTitle").startswith(f"{month}월 제철 추천")
+    season = build_season(site["kind"])
+    # 추천이 있는 달을 고르고 활어 목록과 달력이 계산 결과와 같은지 본다
+    pick_month = next(int(m) for m, v in season["picks"]["활"].items() if v)
+    page.locator("#seasonMonths .chip", has_text=f"{pick_month}월").first.click()
+    expected = season["picks"]["활"][str(pick_month)]
+    shown = page.locator("#seasonList li").evaluate_all("els => els.map(e => e.dataset.species)")
+    assert shown == expected
+    assert "입하량 평소의" in page.inner_text("#seasonList li >> nth=0")
+    calendar = page.locator("#seasonCalendar tbody tr").evaluate_all("els => els.map(e => e.dataset.species)")
+    assert set(expected) <= set(calendar)
+    # 선택한 달은 저장되어 다시 열어도 유지된다
+    page.reload()
+    page.click("#tab-season")
+    assert page.inner_text("#seasonTitle").startswith(f"{pick_month}월")
+    page.locator("#seasonList li").first.click()
+    assert page.locator("#tab-price").get_attribute("aria-selected") == "true"
+    assert page.evaluate("view.species") == expected[0]
 
 
 def test_update_button_runs_workflow_and_reports_done(page):

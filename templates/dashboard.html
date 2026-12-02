@@ -32,6 +32,12 @@
   nav button { border: 0; background: transparent; color: #fff; opacity: .75; font: inherit;
                font-size: .95rem; padding: 10px 16px; border-radius: 8px 8px 0 0; cursor: pointer; }
   nav button[aria-selected="true"] { background: var(--cream); color: var(--navy); opacity: 1; font-weight: 700; }
+  nav button { white-space: nowrap; }
+  @media (max-width: 600px) {
+    nav { overflow-x: auto; scrollbar-width: none; }
+    nav button { padding-left: 10px; padding-right: 10px; font-size: .88rem; }
+    .brand small { display: block; margin: 2px 0 0; }
+  }
   main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
   .notice { background: #fff8e1; border: 1px solid #ecd9a0; border-radius: 8px;
             padding: 10px 14px; font-size: .9rem; margin-bottom: 16px; }
@@ -243,6 +249,29 @@
   .save-state { margin: 4px 0; font-size: .88rem; color: var(--navy); }
   .save-state.dirty { color: #E03131; }
   .errors { color: #E03131; font-size: .85rem; margin: 4px 0; padding-left: 18px; }
+  .season-list { list-style: none; padding: 0; margin: 12px 0 4px; display: grid; gap: 8px;
+                 grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .season-list li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff;
+                    display: grid; grid-template-columns: 26px 1fr; gap: 2px 8px; align-items: baseline; }
+  .season-list li:hover, .season-list li:focus-visible { border-color: var(--sky); outline: none; box-shadow: 0 0 0 2px rgba(102, 163, 191, .25); }
+  .season-list .rank { grid-row: span 3; font-weight: 700; color: var(--navy); font-size: 1.05rem; }
+  .season-list .name { font-weight: 700; }
+  .season-list .facts { font-size: .82rem; color: var(--muted); }
+  .season-list .tag { display: inline-block; font-size: .75rem; border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
+  .tag.vol { background: var(--mint); color: var(--navy); }
+  .tag.cheap { background: #e7f5ff; color: #1c7ed6; }
+  .tag.dear { background: #fff0f0; color: #c92a2a; }
+  .tag.even { background: var(--cream); color: var(--muted); }
+  .season-empty { color: var(--muted); font-size: .9rem; padding: 8px 0; }
+  .season-calendar { min-width: 640px; }
+  .season-calendar th, .season-calendar td { text-align: center; padding: 6px 4px; font-size: .8rem; }
+  .season-calendar th:first-child, .season-calendar td:first-child { text-align: left; padding-left: 10px; white-space: nowrap; }
+  .season-calendar tbody tr { cursor: pointer; }
+  .season-calendar tbody tr:hover td:first-child { color: var(--navy); text-decoration: underline; }
+  .season-calendar td.s1 { background: #dcefe9; }
+  .season-calendar td.s2 { background: var(--sky); color: #fff; }
+  .season-calendar td.s3 { background: var(--navy); color: #fff; }
+  .season-calendar .now { outline: 2px solid #f08c00; outline-offset: -2px; }
   .json { background: var(--cream); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; max-height: 220px; }
 </style>
 </head>
@@ -256,6 +285,7 @@
     <nav role="tablist">
       <button type="button" role="tab" id="tab-week" aria-selected="true" data-view="week">주간 경락량</button>
       <button type="button" role="tab" id="tab-price" aria-selected="false" data-view="price">어종별 시세</button>
+      <button type="button" role="tab" id="tab-season" aria-selected="false" data-view="season">제철 추천</button>
       <button type="button" role="tab" id="tab-alert" aria-selected="false" data-view="alert">알림 설정</button>
     </nav>
   </div>
@@ -341,6 +371,21 @@
       </div>
       <div id="plot"></div>
       <div class="empty" id="empty" hidden>조건에 맞는 거래가 없습니다. 필터를 바꿔 보세요.</div>
+    </div>
+  </section>
+
+  <section id="view-season" role="tabpanel" aria-labelledby="tab-season" hidden>
+    <div class="panel">
+      <h2 id="seasonTitle">제철 추천</h2>
+      <div class="group"><span class="group-label">달</span><div class="chips" id="seasonMonths"></div></div>
+      <div class="group"><span class="group-label">상태</span><div class="chips" id="seasonStates"></div></div>
+      <ol class="season-list" id="seasonList"></ol>
+      <p class="hint" id="seasonHint"></p>
+    </div>
+    <div class="panel">
+      <h2>제철 달력</h2>
+      <p class="hint">칸 색이 진할수록 그 달 입하량이 평소보다 많습니다(연한 색 1.3배 이상, 중간 2배 이상, 진한 색 3배 이상). 행을 누르면 시세 차트로 갑니다.</p>
+      <div class="table-wrap"><table id="seasonCalendar" class="season-calendar"></table></div>
     </div>
   </section>
 
@@ -468,6 +513,7 @@ function showView(name) {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === name));
   document.getElementById("view-week").hidden = name !== "week";
   document.getElementById("view-price").hidden = name !== "price";
+  document.getElementById("view-season").hidden = name !== "season";
   document.getElementById("view-alert").hidden = name !== "alert";
   save("nr.view", name);
   if (name === "price") updatePrice();
@@ -1696,6 +1742,109 @@ document.addEventListener("click", (e) => {
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 })();
 
+/* ------------------------------------------------------------------ 제철 추천 */
+// pipeline.season_stats 가 쌓인 원본 전체로 계산한 달별 추천(입하량이 평소보다 많은 달)을 보여 준다.
+const SEASON = DATA.season || { items: {}, picks: {} };
+const SEASON_STATES = [["활", "활어"], ["선", "선어"]];
+const season = {
+  month: (() => { const m = Number(load("nr.seasonMonth", 0)); return m >= 1 && m <= 12 ? m : new Date().getMonth() + 1; })(),
+  state: ["활", "선"].includes(load("nr.seasonState", "활")) ? load("nr.seasonState", "활") : "활",
+};
+
+function seasonMonth(species, state, month) {
+  return ((SEASON.items[`${species}|${state}`] || []).find((r) => r[0] === month)) || null;
+}
+
+function priceTag(p) {
+  if (p === null || p === undefined) return el("span", { class: "tag even" }, "가격 자료 적음");
+  const pct = Math.round((p - 1) * 100);
+  if (pct <= -5) return el("span", { class: "tag cheap" }, `평소보다 ${-pct}% 쌈`);
+  if (pct >= 5) return el("span", { class: "tag dear" }, `평소보다 ${pct}% 비쌈`);
+  return el("span", { class: "tag even" }, "가격은 평소 수준");
+}
+
+function renderSeasonList() {
+  const list = document.getElementById("seasonList");
+  list.replaceChildren();
+  const picks = ((SEASON.picks[season.state] || {})[String(season.month)]) || [];
+  const stateName = SEASON_STATES.find(([v]) => v === season.state)[1];
+  document.getElementById("seasonTitle").textContent = `${season.month}월 제철 추천 (${stateName})`;
+  if (!picks.length) {
+    list.append(el("li", { class: "season-empty" }, "이 달에 입하량이 평소보다 크게 는 어종이 없습니다."));
+    return;
+  }
+  picks.forEach((s, i) => {
+    const [, p, v, price, vol] = seasonMonth(s, season.state, season.month);
+    const li = el("li", { tabindex: "0", "data-species": s, title: `${speciesLabel(s)} 시세 보기` });
+    const facts = el("div", { class: "facts" },
+      `이 달 평균가 ${price ? fmt(price) + "원/kg" : "-"} · 하루 입하량 ${fmt(vol)}kg`);
+    const tags = el("div", {});
+    tags.append(el("span", { class: "tag vol" }, `입하량 평소의 ${v.toFixed(1)}배`), priceTag(p));
+    li.append(el("span", { class: "rank" }, String(i + 1)), el("span", { class: "name" }, speciesLabel(s)), tags, facts);
+    const open = () => openSpecies(s, "", season.state);
+    li.addEventListener("click", open);
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    list.append(li);
+  });
+}
+
+function renderSeasonCalendar() {
+  const table = document.getElementById("seasonCalendar");
+  const months = Array.from({ length: 12 }, (_, i) => i + 1);
+  const picks = SEASON.picks[season.state] || {};
+  // 한 번이라도 추천된 어종을, 입하량이 가장 많은 달 순서로
+  const species = [...new Set(months.flatMap((m) => picks[String(m)] || []))];
+  const peak = (s) => {
+    const rows = SEASON.items[`${s}|${season.state}`] || [];
+    return rows.reduce((best, r) => (r[2] > best[2] ? r : best), [13, 0, 0])[0];
+  };
+  species.sort((a, b) => peak(a) - peak(b) || speciesLabel(a).localeCompare(speciesLabel(b), "ko"));
+  const head = el("tr", {});
+  head.append(el("th", {}, "어종"));
+  months.forEach((m) => head.append(el("th", { class: m === season.month ? "now" : "" }, `${m}월`)));
+  const body = el("tbody", {});
+  species.forEach((s) => {
+    const tr = el("tr", { "data-species": s, title: `${speciesLabel(s)} 시세 보기` });
+    tr.append(el("td", {}, speciesLabel(s)));
+    months.forEach((m) => {
+      const r = seasonMonth(s, season.state, m);
+      const v = r ? r[2] : 0;
+      const level = v >= 3 ? "s3" : v >= 2 ? "s2" : v >= DATA.seasonVolume ? "s1" : "";
+      const td = el("td", { class: [level, m === season.month ? "now" : ""].filter(Boolean).join(" "),
+        title: r ? `${m}월 입하량 평소의 ${v.toFixed(1)}배` : `${m}월 거래 없음` }, level ? v.toFixed(1) : "");
+      tr.append(td);
+    });
+    tr.addEventListener("click", () => openSpecies(s, "", season.state));
+    body.append(tr);
+  });
+  if (!species.length) {
+    const tr = el("tr", {});
+    tr.append(el("td", { colspan: "13", class: "season-empty" }, "추천할 어종이 아직 없습니다."));
+    body.append(tr);
+  }
+  const thead = el("thead", {});
+  thead.append(head);
+  table.replaceChildren(thead, body);
+}
+
+function renderSeason() {
+  const months = document.getElementById("seasonMonths");
+  months.replaceChildren(...Array.from({ length: 12 }, (_, i) => chip(`${i + 1}월`, i + 1 === season.month, () => {
+    season.month = i + 1; save("nr.seasonMonth", season.month); renderSeason();
+  })));
+  const states = document.getElementById("seasonStates");
+  states.replaceChildren(...SEASON_STATES.map(([v, label]) => chip(label, v === season.state, () => {
+    season.state = v; save("nr.seasonState", v); renderSeason();
+  })));
+  renderSeasonList();
+  renderSeasonCalendar();
+  const span = SEASON.from ? `${SEASON.from} ~ ${SEASON.to}` : "-";
+  document.getElementById("seasonHint").textContent =
+    `쌓인 경락 자료(${span})로 어종마다 달별 하루 입하량과 평균가를 평소(12달)와 비교했습니다. ` +
+    `입하량이 평소의 ${DATA.seasonVolume}배 이상인 달을 제철로 보고, 입하량이 많을수록·값이 쌀수록 앞에 둡니다. ` +
+    "제철에는 맛이 올라 값이 오히려 비싼 어종도 있습니다(예: 겨울 방어). 자료가 1년 남짓이라 해마다 달라질 수 있고, 자료가 쌓이면 매일 다시 계산합니다. 카드를 누르면 시세 차트로 갑니다.";
+}
+
 /* ------------------------------------------------------------------ 지금 업데이트 */
 // 저장소의 수집 워크플로(update.yml)를 workflow_dispatch 로 실행하고, 끝날 때까지 상태를 보여 준다.
 // GitHub 예약 실행이 늦거나 빠지는 날 손으로 바로 받기 위한 것이다.
@@ -1798,7 +1947,8 @@ document.getElementById("footer").innerHTML =
     : '<a href="https://www.susansijang.co.kr/nsis/miw/ko/info/miw3130">노량진수산물도매시장 어종별 경락시세</a>');
 renderWeek();
 renderAlerts();
-if (!openFromHash()) showView(["price", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
+renderSeason();
+if (!openFromHash()) showView(["price", "season", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
 </script>
 </body>
 </html>

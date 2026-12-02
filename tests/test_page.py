@@ -593,7 +593,8 @@ def test_auto_watch_species_switches(page):
     open_alert_tab(page)
     switches = page.locator("#autoBox .switch input")
     assert switches.count() == 29
-    assert "넙치 양식" in page.inner_text("#autoBox .watch-grid")
+    assert "넙치(광어) 양식" in page.inner_text("#autoBox .watch-grid")
+    assert "우럭(조피볼락)" in page.inner_text("#autoBox .watch-grid")
     page.locator('#autoBox .switch:has(input[data-watch="넙치#양식"])').click()
     auto = json.loads(page.inner_text("#jsonPreview"))["auto"]
     assert auto["off"] == ["넙치#양식"]

@@ -59,6 +59,12 @@ def test_labels_and_table_use_official_names():
     officials = {official for _, official, _ in pipeline.TABLE_ROWS}
     assert {"감숭어", "줄돔", "전어"} <= officials
     assert pipeline.LABELS["왕게"] == "킹크랩"
+    # 화면 이름은 모두 '통상명(표준명)' 꼴이다
+    assert pipeline.display_name("우럭") == "우럭(조피볼락)"
+    assert pipeline.display_name("넙치") == "광어(넙치)"
+    assert pipeline.display_name("왕게") == "킹크랩(왕게)"
+    assert pipeline.display_name("방어") == "방어"
+    assert pipeline.STANDARD_NAMES <= set(pipeline.LABELS)
     assert pipeline.priority_species()[:3] == ["넙치", "농어", "참돔"]
     assert "왕게" in pipeline.priority_species()
 
@@ -187,6 +193,7 @@ def test_render_page_embeds_escaped_json():
     assert payload["table"] == [list(r) for r in pipeline.TABLE_ROWS]
     assert payload["species"] == ["방어"]
     assert payload["labels"] == pipeline.LABELS
+    assert payload["names"]["넙치"] == "광어(넙치)"
     assert payload["sample"] is False
 
 

@@ -338,3 +338,26 @@ def test_season_stats_picks_months_with_volume_surge():
 def test_sample_season_has_picks():
     season = pipeline.sample_season()
     assert season["picks"]["활"] and all(season["picks"]["활"].values())
+
+
+def test_weekday_stats_removes_trend_and_centers_weekdays():
+    """시세가 꾸준히 올라도(흐름) 요일 차이만 남기고, 월~토 평균이 0 이 되게 맞춘다."""
+    start = datetime.date(2026, 1, 5)  # 월요일
+    days = [start + datetime.timedelta(days=i) for i in range(140)]
+    dates = [d.isoformat() for d in days]
+    bump = {0: 0.0, 1: -0.05, 2: -0.05, 3: 0.0, 4: 0.05, 5: 0.05}
+    series = {"넙치|활": [[i, 10000 * (1 + i * 0.002) * (1 + bump[d.weekday()]), None, None, 1, 100]
+                          for i, d in enumerate(days) if d.weekday() != 6],
+              "드문|활": [[i, 10000, None, None, 1, 1] for i, d in enumerate(days) if d.weekday() == 0]}
+    result = pipeline.weekday_stats({"dates": dates, "series": series})
+    values, counts = result["items"]["넙치|활"]
+    assert values[1] < -3 and values[2] < -3 and values[4] > 3 and values[5] > 3
+    assert abs(values[0]) < 2 and abs(values[3]) < 2
+    assert abs(sum(values)) < 1
+    assert counts[0] >= 19 and "드문|활" not in result["items"]
+    assert result["market"]["활"] == [values, 1]
+
+
+def test_sample_weekday_is_cheap_midweek():
+    market = pipeline.sample_weekday()["market"]["활"][0]
+    assert min(market) in (market[1], market[2]) and max(market) == market[5]

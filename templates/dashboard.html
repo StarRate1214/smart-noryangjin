@@ -35,7 +35,7 @@
   nav button { white-space: nowrap; }
   @media (max-width: 600px) {
     nav { overflow-x: auto; scrollbar-width: none; }
-    nav button { padding-left: 10px; padding-right: 10px; font-size: .88rem; }
+    nav button { padding-left: 7px; padding-right: 7px; font-size: .82rem; }
     .brand small { display: block; margin: 2px 0 0; }
   }
   main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
@@ -272,6 +272,16 @@
   .season-calendar td.s2 { background: var(--sky); color: #fff; }
   .season-calendar td.s3 { background: var(--navy); color: #fff; }
   .season-calendar .now { outline: 2px solid #f08c00; outline-offset: -2px; }
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; margin: 12px 0; }
+  .calc-grid label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; color: var(--muted); }
+  .calc-grid input, .calc-grid select { height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: inherit;
+                                        color: var(--text); background: #fff; min-width: 0; }
+  .calc-input { display: flex; align-items: center; gap: 6px; }
+  .calc-input input { flex: 1; width: 100%; }
+  .calc-grid .step-btn { align-self: flex-start; margin-top: 2px; }
+  .calc-result { background: var(--cream); border-radius: 10px; padding: 12px 14px; font-size: .92rem; line-height: 1.7; }
+  .calc-result .big { font-size: 1.5rem; font-weight: 700; color: var(--navy); }
+  .calc-result .bad { color: #c92a2a; }
   .json { background: var(--cream); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; max-height: 220px; }
 </style>
 </head>
@@ -286,6 +296,7 @@
       <button type="button" role="tab" id="tab-week" aria-selected="true" data-view="week">주간 경락량</button>
       <button type="button" role="tab" id="tab-price" aria-selected="false" data-view="price">어종별 시세</button>
       <button type="button" role="tab" id="tab-season" aria-selected="false" data-view="season">제철 추천</button>
+      <button type="button" role="tab" id="tab-calc" aria-selected="false" data-view="calc">계산기</button>
       <button type="button" role="tab" id="tab-alert" aria-selected="false" data-view="alert">알림 설정</button>
     </nav>
   </div>
@@ -386,6 +397,34 @@
       <h2>제철 달력</h2>
       <p class="hint">칸 색이 진할수록 그 달 입하량이 평소보다 많습니다(연한 색 1.3배 이상, 중간 2배 이상, 진한 색 3배 이상). 행을 누르면 시세 차트로 갑니다.</p>
       <div class="table-wrap"><table id="seasonCalendar" class="season-calendar"></table></div>
+    </div>
+  </section>
+
+  <section id="view-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
+    <div class="panel">
+      <h2>몇 kg 사야 하나</h2>
+      <p class="hint">인원수 × 1인 먹는 양 ÷ 수율 = 사야 할 원물 무게. 수율은 원물에서 실제 회(살)로 나오는 비율입니다(보통 활어 35~45%).</p>
+      <div class="calc-grid">
+        <label>인원수 <span class="calc-input"><input type="number" id="calcPeople" min="1" step="1" inputmode="numeric"> 명</span></label>
+        <label>1인 먹는 양 <span class="calc-input"><input type="number" id="calcPortion" min="1" step="10" inputmode="numeric"> g</span></label>
+        <label>수율 <span class="calc-input"><input type="number" id="calcYield" min="0.05" max="1" step="0.05" inputmode="decimal"> (0.4 = 40%)</span></label>
+      </div>
+      <div class="calc-result" id="calcNeed" role="status"></div>
+    </div>
+    <div class="panel">
+      <h2>얼마 드나</h2>
+      <p class="hint">kg당 가격 × 무게 + 손질비. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니 가게에서 들은 값으로 바꿔 넣으세요.</p>
+      <div class="calc-grid">
+        <label>어종(선택) <input type="text" id="calcSpecies" list="calcSpeciesList" placeholder="예: 광어, 방어" autocomplete="off"></label>
+        <label>1kg 가격 <span class="calc-input"><input type="number" id="calcPrice" min="0" step="1000" inputmode="numeric"> 원</span>
+          <span class="hint" id="calcPriceNote"></span></label>
+        <label>무게 <span class="calc-input"><input type="number" id="calcWeight" min="0" step="0.1" inputmode="decimal"> kg</span>
+          <button type="button" class="step-btn" id="calcUseNeed">위에서 계산한 무게 넣기</button></label>
+        <label>손질 방법 <select id="calcPrep"></select></label>
+        <label>손질비 <span class="calc-input"><input type="number" id="calcPrepCost" min="0" step="500" inputmode="numeric"> 원/kg</span></label>
+      </div>
+      <div class="calc-result" id="calcCost" role="status"></div>
+      <p class="hint">손질비는 노량진 가게들이 흔히 받는 값이고 업체마다 조금씩 다릅니다. 손질비 칸을 직접 고쳐도 됩니다.</p>
     </div>
   </section>
 
@@ -514,6 +553,7 @@ function showView(name) {
   document.getElementById("view-week").hidden = name !== "week";
   document.getElementById("view-price").hidden = name !== "price";
   document.getElementById("view-season").hidden = name !== "season";
+  document.getElementById("view-calc").hidden = name !== "calc";
   document.getElementById("view-alert").hidden = name !== "alert";
   save("nr.view", name);
   if (name === "price") updatePrice();
@@ -1845,6 +1885,117 @@ function renderSeason() {
     "제철에는 맛이 올라 값이 오히려 비싼 어종도 있습니다(예: 겨울 방어). 자료가 1년 남짓이라 해마다 달라질 수 있고, 자료가 쌓이면 매일 다시 계산합니다. 카드를 누르면 시세 차트로 갑니다.";
 }
 
+/* ------------------------------------------------------------------ 계산기 */
+// 손질비(원/kg). 노량진 가게들이 흔히 받는 값이며 업체마다 조금 다르다.
+const PREP_COSTS = [
+  ["none", "원물 그대로(손질 안 함)", 0],
+  ["fillet", "오로시(필렛)", 2000],
+  ["sashimi", "회", 4000],
+  ["masukawa", "마스카와(껍질 살려 데침)", 5000],
+  ["minFillet", "민어 오로시", 3000],
+  ["minSashimi", "민어 회뜨기", 6000],
+  ["jeonHead", "전어 머리·내장 손질", 5000],
+  ["jeonFillet", "전어 포뜨기", 6000],
+  ["jeonSekko", "전어 세꼬시", 7000],
+  ["jeonSlice", "전어 포 떠서 썰기", 8000],
+  ["salmon", "연어 손질", 2000],
+];
+const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, species: "", price: "", weight: "", prep: "sashimi", prepCost: 4000 };
+const calc = { ...CALC_DEFAULT, ...(load("nr.calc", {}) || {}) };
+
+// 최근 거래일 활어 평균가(kg 거래, 수량 가중). 없으면 선어, 그래도 없으면 null
+function latestPrice(species) {
+  for (const state of ["활", "선"]) {
+    const rows = ALL.filter((r) => r.species === species && r.state === state && PRICED(r) && r.avg > 0);
+    if (!rows.length) continue;
+    const date = rows.reduce((d, r) => (r.date > d ? r.date : d), "");
+    const day = rows.filter((r) => r.date === date);
+    const q = day.reduce((t, r) => t + (r.qty > 0 ? r.qty : 1), 0);
+    return { price: Math.round(day.reduce((t, r) => t + r.avg * (r.qty > 0 ? r.qty : 1), 0) / q), date, state };
+  }
+  return null;
+}
+
+function needKg() {
+  const people = Number(calc.people), portion = Number(calc.portion), y = Number(calc.yield);
+  if (!(people > 0 && portion > 0 && y > 0 && y <= 1)) return null;
+  return people * portion / y / 1000;
+}
+
+function updateCalc() {
+  save("nr.calc", calc);
+  const need = document.getElementById("calcNeed");
+  const kg = needKg();
+  need.replaceChildren();
+  if (kg === null) {
+    need.append(el("span", { class: "bad" }, "인원수·먹는 양은 0보다 크게, 수율은 0~1 사이(예: 0.4)로 넣으세요."));
+  } else {
+    const meat = Number(calc.people) * Number(calc.portion);
+    need.append(el("span", {}, "원물 "), el("span", { class: "big" }, `${kg.toFixed(2)}kg`),
+      el("span", {}, ` 짜리를 사세요 (회 ${fmt(meat)}g = ${calc.people}명 × ${calc.portion}g, 수율 ${Math.round(calc.yield * 100)}%)`));
+  }
+  const cost = document.getElementById("calcCost");
+  cost.replaceChildren();
+  const price = Number(calc.price), weight = Number(calc.weight), prepCost = Number(calc.prepCost) || 0;
+  if (!(price > 0 && weight > 0)) {
+    cost.append(el("span", { class: "bad" }, "1kg 가격과 무게를 넣으세요."));
+    return;
+  }
+  const fish = price * weight, prep = prepCost * weight, total = fish + prep;
+  const prepName = (PREP_COSTS.find(([id]) => id === calc.prep) || [, "직접 입력"])[1];
+  cost.append(el("span", {}, "합계 "), el("span", { class: "big" }, won(Math.round(total))), el("br"),
+    el("span", {}, `원물 ${won(Math.round(fish))} (${fmt(price)}원 × ${weight}kg) + 손질비 ${won(Math.round(prep))} (${prepName}, ${fmt(prepCost)}원 × ${weight}kg)`));
+  if (Number(calc.people) > 0) cost.append(el("br"), el("span", {}, `1인당 ${won(Math.round(total / Number(calc.people)))} (${calc.people}명 기준)`));
+}
+
+function renderCalc() {
+  const list = el("datalist", { id: "calcSpeciesList" });
+  DATA.species.forEach((s) => list.append(el("option", { value: speciesLabel(s) })));
+  document.getElementById("view-calc").append(list);
+  const prep = document.getElementById("calcPrep");
+  PREP_COSTS.forEach(([id, name, cost]) => prep.append(el("option", { value: id }, cost ? `${name} · kg당 ${fmt(cost)}원` : name)));
+  prep.append(el("option", { value: "custom" }, "직접 입력"));
+  const fields = { calcPeople: "people", calcPortion: "portion", calcYield: "yield", calcSpecies: "species",
+                   calcPrice: "price", calcWeight: "weight", calcPrep: "prep", calcPrepCost: "prepCost" };
+  Object.entries(fields).forEach(([id, key]) => { document.getElementById(id).value = calc[key]; });
+  Object.entries(fields).forEach(([id, key]) => {
+    document.getElementById(id).addEventListener("input", (e) => {
+      calc[key] = e.target.value;
+      if (key === "price") document.getElementById("calcPriceNote").textContent = "";
+      updateCalc();
+    });
+  });
+  prep.addEventListener("change", () => {
+    const hit = PREP_COSTS.find(([id]) => id === prep.value);
+    if (hit) { calc.prepCost = hit[2]; document.getElementById("calcPrepCost").value = hit[2]; }
+    updateCalc();
+  });
+  // 손질비를 직접 고치면 손질 방법은 '직접 입력'이 된다
+  document.getElementById("calcPrepCost").addEventListener("input", () => {
+    const hit = PREP_COSTS.find(([id]) => id === calc.prep);
+    if (hit && hit[2] !== Number(calc.prepCost)) { calc.prep = "custom"; prep.value = "custom"; updateCalc(); }
+  });
+  document.getElementById("calcSpecies").addEventListener("change", (e) => {
+    const q = e.target.value.trim();
+    const s = DATA.species.find((x) => x === q || speciesLabel(x) === q || LABELS[x] === q);
+    const hit = s && latestPrice(s);
+    if (!hit) return;
+    calc.price = hit.price;
+    document.getElementById("calcPrice").value = hit.price;
+    document.getElementById("calcPriceNote").textContent =
+      `${speciesLabel(s)} ${hit.date.slice(5).replace("-", "/")} ${hit.state === "활" ? "활어" : "선어"} 평균 경락가`;
+    updateCalc();
+  });
+  document.getElementById("calcUseNeed").addEventListener("click", () => {
+    const kg = needKg();
+    if (kg === null) return;
+    calc.weight = Number(kg.toFixed(2));
+    document.getElementById("calcWeight").value = calc.weight;
+    updateCalc();
+  });
+  updateCalc();
+}
+
 /* ------------------------------------------------------------------ 지금 업데이트 */
 // 저장소의 수집 워크플로(update.yml)를 workflow_dispatch 로 실행하고, 끝날 때까지 상태를 보여 준다.
 // GitHub 예약 실행이 늦거나 빠지는 날 손으로 바로 받기 위한 것이다.
@@ -1948,7 +2099,8 @@ document.getElementById("footer").innerHTML =
 renderWeek();
 renderAlerts();
 renderSeason();
-if (!openFromHash()) showView(["price", "season", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
+renderCalc();
+if (!openFromHash()) showView(["price", "season", "calc", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
 </script>
 </body>
 </html>

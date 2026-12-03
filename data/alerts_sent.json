@@ -1,12 +1,4 @@
 {
- "2026-11-19": [
-  "auto:price|감성돔#국산|활|avg",
-  "auto:price|방어#수입|활|avg",
-  "auto:price|부시리|활|avg",
-  "auto:price|자바리|활|avg",
-  "auto:price|잿방어|활|avg",
-  "auto:price|점성어|활|avg"
- ],
  "2026-11-21": [
   "auto:price|감성돔#수입|활|avg",
   "auto:price|넙치#자연산|활|avg"
@@ -78,6 +70,12 @@
   "auto:price|능성어|활|avg",
   "auto:price|민어|활|avg",
   "auto:price|붉바리|활|avg",
+  "auto:price|흑점줄전갱이|활|avg"
+ ],
+ "2026-12-04": [
+  "auto:price|감성돔#수입|활|avg",
+  "auto:price|우럭|활|avg",
+  "auto:price|줄돔#국산|활|avg",
   "auto:price|흑점줄전갱이|활|avg"
  ]
 }

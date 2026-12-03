@@ -446,6 +446,65 @@ def season_stats(summary):
     return {"from": dates[0], "to": dates[-1], "items": items, "picks": picks}
 
 
+# 요일별 가격: 그날 평균가를 앞뒤 WEEKDAY_WINDOW 일(그날 빼고) 평균가의 중앙값(이동 중앙값)과 비교해
+# 시세 흐름을 빼고 요일 차이만 본다. 어종마다 요일별 중앙값을 구하고 월~토 평균이 0 이 되게 맞춘다.
+# 2025-10~2026-12 원본으로 보면 활어는 금·토가 2~4% 비싸고 월~목이 1~2% 싸며(가장 싼 날은 화요일),
+# 선어는 뚜렷한 요일 차이가 없었다.
+WEEKDAY_WINDOW = 7
+WEEKDAY_MIN_DAYS = 8  # 요일마다 이보다 적게 거래된 어종은 빼다
+WEEKDAY_MIN_NEIGHBORS = 4
+
+
+def weekday_stats(summary):
+    """요일별 평균가 차이(%). items: {"넙치|활": [[월..토 %], [월..토 거래일 수]]},
+    market: {"활": [[월..토 %], 어종 수]} (어종마다 같은 비중으로 평균)"""
+    dates = [datetime.date.fromisoformat(d) for d in summary["dates"]]
+    items, market = {}, {}
+    for key, days in summary["series"].items():
+        state = key.split("|")[1]
+        points = [(dates[i], avg) for i, avg, *_ in days if avg]
+        logs = [math.log(avg) for _, avg in points]
+        devs = [[] for _ in range(6)]
+        lo = hi = 0
+        for j, (day, _) in enumerate(points):
+            if day.weekday() == 6:
+                continue
+            while (day - points[lo][0]).days > WEEKDAY_WINDOW:
+                lo += 1
+            while hi < len(points) and (points[hi][0] - day).days <= WEEKDAY_WINDOW:
+                hi += 1
+            near = logs[lo:j] + logs[j + 1:hi]
+            if len(near) >= WEEKDAY_MIN_NEIGHBORS:
+                devs[day.weekday()].append(logs[j] - statistics.median(near))
+        counts = [len(d) for d in devs]
+        if min(counts) < WEEKDAY_MIN_DAYS:
+            continue
+        medians = [statistics.median(d) for d in devs]
+        center = sum(medians) / 6
+        centered = [m - center for m in medians]
+        items[key] = [[round((math.exp(c) - 1) * 100, 1) for c in centered], counts]
+        market.setdefault(state, []).append(centered)
+    market = {state: [[round((math.exp(sum(v[w] for v in values) / len(values)) - 1) * 100, 1) for w in range(6)],
+                      len(values)] for state, values in market.items()}
+    return {"from": summary["dates"][0] if dates else None, "to": summary["dates"][-1] if dates else None,
+            "window": WEEKDAY_WINDOW, "items": items, "market": market}
+
+
+def sample_weekday():
+    """샘플 화면용 요일별 가격: 표 어종이 금·토에 비싸고 화·수에 싼 1년치 요약."""
+    end = today_kst()
+    dates = [(end - datetime.timedelta(days=i)).isoformat() for i in range(365, -1, -1)]
+    bump = {0: -0.01, 1: -0.04, 2: -0.03, 3: -0.01, 4: 0.03, 5: 0.06, 6: 0}
+    series = {}
+    for n, species in enumerate(priority_species()[:8]):
+        base = 12000 + n * 4000
+        series[f"{species}|활"] = [
+            [i, round(base * (1 + bump[datetime.date.fromisoformat(d).weekday()]) * (1 + 0.1 * math.sin(i / 20))),
+             None, None, 10, 500]
+            for i, d in enumerate(dates) if datetime.date.fromisoformat(d).weekday() != 6]
+    return weekday_stats({"dates": dates, "series": series})
+
+
 def sample_season():
     """샘플 화면용 제철 추천. 표 어종마다 제철 달을 달리 두고 그 달에 입하량이 늘고 값이 내리는 1년치 요약을 만든다."""
     end = today_kst()
@@ -513,7 +572,7 @@ def alert_info(source):
             "date": fired[0]["date"] if fired else alerts.latest_date(), "watch": watch}
 
 
-def render_page(rows, source, reference=None, alert_info=None, season=None):
+def render_page(rows, source, reference=None, alert_info=None, season=None, weekday=None):
     payload = {
         "fields": ROW_FIELDS,
         "rows": rows,
@@ -529,6 +588,7 @@ def render_page(rows, source, reference=None, alert_info=None, season=None):
         "refMonths": REF_MONTHS,
         "season": season or {"from": None, "to": None, "items": {}, "picks": {}},
         "seasonVolume": SEASON_VOLUME,
+        "weekday": weekday or {"from": None, "to": None, "window": WEEKDAY_WINDOW, "items": {}, "market": {}},
         # 알림 설정 탭: 저장된 규칙, 최근 거래일에 걸린 알림, 규칙을 저장할 저장소
         "alerts": alert_info or {"config": {"auto": {"enabled": True}, "rules": []},
                                  "fired": [], "date": None, "watch": []},
@@ -554,8 +614,13 @@ def main():
 
     latest = datetime.date.fromisoformat(max(r[0] for r in rows))
     reference = summarize(reference_rows(latest)) if source == "live" else sample_reference(rows)
-    season = season_stats(summarize(all_rows())) if source == "live" else sample_season()
-    OUTPUT_FILE.write_text(render_page(rows, source, reference, alert_info(source), season), encoding="utf-8")
+    if source == "live":
+        history = summarize(all_rows())
+        season, weekday = season_stats(history), weekday_stats(history)
+    else:
+        season, weekday = sample_season(), sample_weekday()
+    page = render_page(rows, source, reference, alert_info(source), season, weekday)
+    OUTPUT_FILE.write_text(page, encoding="utf-8")
     print(f"완료: {OUTPUT_FILE.relative_to(ROOT)} 생성 ({len(rows)}행, {len({r[1] for r in rows})}종, 소스={source})")
 
 

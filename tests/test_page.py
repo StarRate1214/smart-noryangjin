@@ -59,6 +59,13 @@ def build_season(kind):
     return pipeline.season_stats(pipeline.summarize(pipeline.all_rows()))
 
 
+@functools.lru_cache(maxsize=None)
+def build_weekday(kind):
+    if kind == "sample":
+        return pipeline.sample_weekday()
+    return pipeline.weekday_stats(pipeline.summarize(pipeline.all_rows()))
+
+
 def build_reference(kind, rows):
     if kind == "sample":
         return pipeline.sample_reference(rows)
@@ -73,7 +80,7 @@ def site(request, tmp_path, frozen_today):
     alert_info = {"config": json.loads(json.dumps(alerts.DEFAULT_CONFIG)), "fired": [], "date": None, "error": "",
                   "watch": [[alerts.watch_id(s, k), s, k] for s, k in alerts.WATCH_LIST]}
     html = pipeline.render_page(rows, request.param, build_reference(request.param, rows), alert_info,
-                                build_season(request.param))
+                                build_season(request.param), build_weekday(request.param))
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
@@ -605,6 +612,29 @@ def test_calculator_needed_weight_and_cost(page, site):
     page.reload()
     page.click("#tab-calc")
     assert page.input_value("#calcPeople") == "6" and page.input_value("#calcPrepCost") == "2500"
+
+
+def test_chart_dates_show_weekday(page):
+    page.click("#tab-price")
+    xs = page.evaluate("document.getElementById('plot').data[0].x")
+    assert xs and all(re.fullmatch(r"\d{1,2}/\d{1,2}\([일월화수목금토]\)", x) for x in xs)
+    last = datetime.date.fromisoformat(page.evaluate("dailySeries().slice(-1)[0].date"))
+    assert xs[-1] == f"{last.month}/{last.day}({'월화수목금토일'[last.weekday()]})"
+
+
+def test_weekday_panel_shows_species_and_market(page, site):
+    page.click("#tab-price")
+    stats = build_weekday(site["kind"])
+    species = page.evaluate("view.species")
+    data = page.evaluate("document.getElementById('weekdayPlot').data")
+    assert data[0]["x"] == ["월", "화", "수", "목", "금", "토"]
+    own = stats["items"].get(f"{species}|활")
+    summary = page.inner_text("#weekdaySummary")
+    if own:
+        assert data[0]["y"] == own[0]
+        cheapest = "월화수목금토"[own[0].index(min(own[0]))]
+        assert f"{cheapest}요일이 가장 싸고" in summary
+    assert data[-1]["y"] == stats["market"]["활"][0]
 
 
 def test_update_button_runs_workflow_and_reports_done(page):

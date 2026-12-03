@@ -283,6 +283,12 @@
   .calc-result .big { font-size: 1.5rem; font-weight: 700; color: var(--navy); }
   .calc-result .bad { color: #c92a2a; }
   .calc-result .sub { color: var(--muted); font-size: .85rem; }
+  .calc-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin: 10px 0; }
+  .calc-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; color: var(--navy); }
+  .calc-item .calc-grid { margin: 8px 0; }
+  .calc-item .ci-remove { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 2px 10px; cursor: pointer; color: var(--muted); font: inherit; font-size: .82rem; }
+  .ci-result { font-size: .88rem; color: var(--text); background: #faf8f3; border-radius: 8px; padding: 6px 10px; line-height: 1.6; }
+  #calcAdd { margin: 2px 0 10px; }
   .weekday-summary { margin: 6px 0 4px; font-size: .92rem; }
   #weekdayPlot { height: 260px; }
   .json { background: var(--cream); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; max-height: 220px; }
@@ -423,18 +429,9 @@
     </div>
     <div class="panel">
       <h2>얼마 드나</h2>
-      <p class="hint">kg당 가격 × 무게 + 손질비, 그리고 수율로 회(살)가 얼마나 나오는지 계산합니다. 방어·참치처럼 큰 생선은 반 마리도 살 수 있어, 반 마리를 고르면 한 마리 무게의 절반 값으로 셉니다. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니 가게에서 들은 값으로 바꿔 넣으세요.</p>
-      <div class="calc-grid">
-        <label>어종(선택) <input type="text" id="calcSpecies" list="calcSpeciesList" placeholder="예: 광어, 방어" autocomplete="off"></label>
-        <label>1kg 가격 <span class="calc-input"><input type="number" id="calcPrice" min="0" step="1000" inputmode="numeric"> 원</span>
-          <span class="hint" id="calcPriceNote"></span></label>
-        <label>무게(한 마리) <span class="calc-input"><input type="number" id="calcWeight" min="0" step="0.1" inputmode="decimal"> kg</span>
-          <button type="button" class="step-btn" id="calcUseNeed">위에서 계산한 무게 넣기</button></label>
-        <label>구매 단위 <select id="calcUnit"><option value="whole">한 마리</option><option value="half">반 마리 (큰 생선)</option></select></label>
-        <label>수율 <span class="calc-input"><input type="number" id="calcYield2" min="0.05" max="1" step="0.05" inputmode="decimal"> (0.4 = 40%)</span></label>
-        <label>손질 방법 <select id="calcPrep"></select></label>
-        <label>손질비 <span class="calc-input"><input type="number" id="calcPrepCost" min="0" step="500" inputmode="numeric"> 원/kg</span></label>
-      </div>
+      <p class="hint">여러 어종을 사면 '＋ 어종 추가'로 줄을 늘리고, 맨 아래에서 모두 더한 값을 봅니다. 어종마다 kg당 가격 × 무게 + 손질비, 그리고 수율로 회(살)가 얼마나 나오는지 계산합니다. 방어·참치처럼 큰 생선은 반 마리도 살 수 있어, 반 마리를 고르면 한 마리 무게의 절반 값으로 셉니다. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니 가게에서 들은 값으로 바꿔 넣으세요.</p>
+      <div id="calcItems"></div>
+      <button type="button" class="add" id="calcAdd">＋ 어종 추가</button>
       <div class="calc-result" id="calcCost" role="status"></div>
       <p class="hint">손질비는 노량진 가게들이 흔히 받는 값이고 업체마다 조금씩 다릅니다. 손질비 칸을 직접 고쳐도 됩니다.</p>
     </div>
@@ -1970,11 +1967,20 @@ const PREP_COSTS = [
   ["jeonSlice", "전어 포 떠서 썰기", 8000],
   ["salmon", "연어 손질", 2000],
 ];
-const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, species: "", price: "", weight: "", unit: "whole", yield2: 0.4,
-                       prep: "sashimi", prepCost: 4000 };
+const ITEM_DEFAULT = { species: "", price: "", weight: "", unit: "whole", yield2: 0.4, prep: "sashimi", prepCost: 4000, note: "" };
+const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, items: [{ ...ITEM_DEFAULT }] };
 // 필요한 원물의 두 배가 이 무게(kg) 이상이면 '반 마리' 구매도 권한다(방어·참치 같은 큰 생선은 반 마리로 판다)
 const HALF_MIN_KG = 4;
-const calc = { ...CALC_DEFAULT, ...(load("nr.calc", {}) || {}) };
+const calc = (() => {
+  const saved = load("nr.calc", {}) || {};
+  const c = { ...CALC_DEFAULT, people: saved.people ?? 4, portion: saved.portion ?? 250, yield: saved.yield ?? 0.4 };
+  if (Array.isArray(saved.items) && saved.items.length) c.items = saved.items.map((it) => ({ ...ITEM_DEFAULT, ...it }));
+  else if (saved.price || saved.weight) {
+    // 예전(어종 하나) 저장값을 첫 줄로 옮긴다
+    c.items = [{ ...ITEM_DEFAULT, ...Object.fromEntries(Object.keys(ITEM_DEFAULT).filter((k) => k in saved).map((k) => [k, saved[k]])) }];
+  }
+  return c;
+})();
 
 // 최근 거래일 활어 평균가(kg 거래, 수량 가중). 없으면 선어, 그래도 없으면 null
 function latestPrice(species) {
@@ -1995,6 +2001,20 @@ function needKg() {
   return people * portion / y / 1000;
 }
 
+// 한 줄(어종 하나) 계산. 값이 모자라면 null
+function itemCost(it) {
+  const price = Number(it.price), weight = Number(it.weight), prepCost = Number(it.prepCost) || 0, y = Number(it.yield2);
+  if (!(price > 0 && weight > 0)) return null;
+  const half = it.unit === "half";
+  const buy = half ? weight / 2 : weight;  // 실제로 사는 무게
+  const fish = price * buy, prep = prepCost * buy;
+  const meat = y > 0 && y <= 1 ? buy * y * 1000 : null;
+  return { price, weight, prepCost, half, buy, fish, prep, total: fish + prep, meat, y };
+}
+
+const kgOf = (v) => `${Number(v.toFixed(2))}kg`;
+const itemName = (it, i) => (it.species ? it.species : `어종 ${i + 1}`);
+
 function updateCalc() {
   save("nr.calc", calc);
   const need = document.getElementById("calcNeed");
@@ -2011,83 +2031,151 @@ function updateCalc() {
     }
     need.append(el("span", {}, "를 사세요."), el("br"),
       el("span", { class: "sub" }, `회 ${fmt(meat)}g = ${calc.people}명 × ${calc.portion}g, 수율 ${Math.round(calc.yield * 100)}%` +
-        (kg * 2 >= HALF_MIN_KG ? ". 반 마리는 방어·참치 같은 큰 생선만 가능합니다" : "")));
+        (kg * 2 >= HALF_MIN_KG ? ". 반 마리는 방어·참치 같은 큰 생선만 가능합니다" : "") +
+        ". 여러 어종을 사면 이 무게를 나눠 사면 됩니다"));
   }
+  // 줄마다 소계
+  const portion = Number(calc.portion);
+  const results = calc.items.map((it, i) => {
+    const r = itemCost(it);
+    const box = document.querySelector(`.calc-item[data-index="${i}"] .ci-result`);
+    if (box) {
+      box.replaceChildren();
+      if (!r) box.append(el("span", { class: "bad" }, "1kg 가격과 무게를 넣으세요."));
+      else {
+        const prepName = (PREP_COSTS.find(([id]) => id === it.prep) || [, "직접 입력"])[1];
+        box.append(el("b", {}, `소계 ${won(Math.round(r.total))}`), el("br"),
+          el("span", {}, `원물 ${won(Math.round(r.fish))} (${fmt(r.price)}원 × ${kgOf(r.buy)}${r.half ? ` · ${r.weight}kg 반 마리` : ""})` +
+            ` + 손질비 ${won(Math.round(r.prep))} (${prepName}, ${fmt(r.prepCost)}원 × ${kgOf(r.buy)})`));
+        if (r.meat !== null) box.append(el("br"), el("span", {}, `나오는 회(살) 약 ${fmt(r.meat)}g (수율 ${Math.round(r.y * 100)}%)`));
+        else box.append(el("br"), el("span", { class: "bad" }, "수율은 0~1 사이(예: 0.4)로 넣으세요."));
+      }
+    }
+    return r;
+  });
+  // 모두 더한 값
   const cost = document.getElementById("calcCost");
   cost.replaceChildren();
-  const price = Number(calc.price), weight = Number(calc.weight), prepCost = Number(calc.prepCost) || 0;
-  if (!(price > 0 && weight > 0)) {
+  const done = results.filter(Boolean);
+  if (!done.length) {
     cost.append(el("span", { class: "bad" }, "1kg 가격과 무게를 넣으세요."));
     return;
   }
-  const half = calc.unit === "half";
-  const buy = half ? weight / 2 : weight;  // 실제로 사는 무게
-  const kgText = `${Number(buy.toFixed(2))}kg${half ? ` · ${weight}kg 반 마리` : ""}`;
-  const fish = price * buy, prep = prepCost * buy, total = fish + prep;
-  const prepName = (PREP_COSTS.find(([id]) => id === calc.prep) || [, "직접 입력"])[1];
-  cost.append(el("span", {}, "합계 "), el("span", { class: "big" }, won(Math.round(total))), el("br"),
-    el("span", {}, `원물 ${won(Math.round(fish))} (${fmt(price)}원 × ${kgText}) + 손질비 ${won(Math.round(prep))} (${prepName}, ${fmt(prepCost)}원 × ${Number(buy.toFixed(2))}kg)`));
-  const y = Number(calc.yield2), portion = Number(calc.portion);
-  if (y > 0 && y <= 1) {
-    const meat = buy * y * 1000;
+  const sum = (k) => done.reduce((t, r) => t + (r[k] || 0), 0);
+  const total = sum("total"), meat = sum("meat");
+  cost.append(el("span", {}, done.length > 1 ? `합계(${done.length}종) ` : "합계 "), el("span", { class: "big" }, won(Math.round(total))), el("br"),
+    el("span", {}, `원물 ${won(Math.round(sum("fish")))} + 손질비 ${won(Math.round(sum("prep")))} · 원물 ${kgOf(sum("buy"))}`));
+  if (meat > 0) {
     cost.append(el("br"), el("span", {}, "나오는 회(살) 약 "), el("b", {}, `${fmt(meat)}g`),
-      el("span", {}, portion > 0 ? ` · 약 ${(meat / portion).toFixed(1)}인분 (1인 ${fmt(portion)}g, 수율 ${Math.round(y * 100)}%)` : ""));
-    if (meat > 0) cost.append(el("br"), el("span", {}, `회 100g당 ${won(Math.round(total / meat * 100))}`));
-  } else {
-    cost.append(el("br"), el("span", { class: "bad" }, "수율은 0~1 사이(예: 0.4)로 넣으세요."));
+      el("span", {}, portion > 0 ? ` · 약 ${(meat / portion).toFixed(1)}인분 (1인 ${fmt(portion)}g)` : ""),
+      el("br"), el("span", {}, `회 100g당 ${won(Math.round(total / meat * 100))}`));
   }
   if (Number(calc.people) > 0) cost.append(el("br"), el("span", {}, `1인당 ${won(Math.round(total / Number(calc.people)))} (${calc.people}명 기준)`));
+  if (done.length < calc.items.length) cost.append(el("br"), el("span", { class: "sub" }, `값이 비어 있는 ${calc.items.length - done.length}줄은 빼고 더했습니다.`));
+}
+
+function itemField(label, input, suffix, extra = []) {
+  const wrap = el("label", {}, label);
+  if (suffix !== undefined) {
+    const box = el("span", { class: "calc-input" });
+    box.append(input, document.createTextNode(` ${suffix}`));
+    wrap.append(box);
+  } else wrap.append(input);
+  extra.forEach((x) => wrap.append(x));
+  return wrap;
+}
+
+function renderCalcItems() {
+  const holder = document.getElementById("calcItems");
+  holder.replaceChildren();
+  calc.items.forEach((it, i) => {
+    const box = el("div", { class: "calc-item", "data-index": String(i) });
+    const head = el("div", { class: "calc-item-head" }, `${i + 1}. ${itemName(it, i)}`);
+    if (calc.items.length > 1) {
+      const remove = el("button", { type: "button", class: "ci-remove", "aria-label": `${i + 1}번째 어종 빼기` }, "× 빼기");
+      remove.addEventListener("click", () => { calc.items.splice(i, 1); renderCalcItems(); updateCalc(); });
+      head.append(remove);
+    }
+    const input = (cls, attrs, key) => {
+      const n = el("input", { class: cls, ...attrs });
+      n.value = it[key] ?? "";
+      n.addEventListener("input", () => { it[key] = n.value; updateCalc(); });
+      return n;
+    };
+    const species = input("ci-species", { type: "text", list: "calcSpeciesList", placeholder: "예: 광어, 방어", autocomplete: "off" }, "species");
+    const price = input("ci-price", { type: "number", min: "0", step: "1000", inputmode: "numeric" }, "price");
+    const note = el("span", { class: "hint ci-note" }, it.note || "");
+    const weight = input("ci-weight", { type: "number", min: "0", step: "0.1", inputmode: "decimal" }, "weight");
+    const use = el("button", { type: "button", class: "step-btn ci-use" }, "위에서 계산한 무게 넣기");
+    const unit = el("select", { class: "ci-unit" });
+    unit.append(el("option", { value: "whole" }, "한 마리"), el("option", { value: "half" }, "반 마리 (큰 생선)"));
+    unit.value = it.unit;
+    unit.addEventListener("input", () => { it.unit = unit.value; updateCalc(); });
+    const yld = input("ci-yield", { type: "number", min: "0.05", max: "1", step: "0.05", inputmode: "decimal" }, "yield2");
+    const prep = el("select", { class: "ci-prep" });
+    PREP_COSTS.forEach(([id, name, c]) => prep.append(el("option", { value: id }, c ? `${name} · kg당 ${fmt(c)}원` : name)));
+    prep.append(el("option", { value: "custom" }, "직접 입력"));
+    prep.value = it.prep;
+    const prepCost = input("ci-prepCost", { type: "number", min: "0", step: "500", inputmode: "numeric" }, "prepCost");
+    prep.addEventListener("input", () => {
+      it.prep = prep.value;
+      const hit = PREP_COSTS.find(([id]) => id === prep.value);
+      if (hit) { it.prepCost = hit[2]; prepCost.value = hit[2]; }
+      updateCalc();
+    });
+    // 손질비를 직접 고치면 손질 방법은 '직접 입력'이 된다
+    prepCost.addEventListener("input", () => {
+      const hit = PREP_COSTS.find(([id]) => id === it.prep);
+      if (hit && hit[2] !== Number(it.prepCost)) { it.prep = "custom"; prep.value = "custom"; updateCalc(); }
+    });
+    price.addEventListener("input", () => { it.note = ""; note.textContent = ""; });
+    species.addEventListener("change", () => {
+      const q = species.value.trim();
+      const s = DATA.species.find((x) => x === q || speciesLabel(x) === q || LABELS[x] === q);
+      head.firstChild.textContent = `${i + 1}. ${q || `어종 ${i + 1}`}`;
+      const hit = s && latestPrice(s);
+      if (!hit) return;
+      it.price = hit.price; price.value = hit.price;
+      it.note = `${speciesLabel(s)} ${hit.date.slice(5).replace("-", "/")} ${hit.state === "활" ? "활어" : "선어"} 평균 경락가`;
+      note.textContent = it.note;
+      updateCalc();
+    });
+    use.addEventListener("click", () => {
+      const kg = needKg();
+      if (kg === null) return;
+      // 반 마리로 사면 한 마리 무게는 두 배여야 한다. 수율도 위 값을 따른다
+      it.weight = Number((it.unit === "half" ? kg * 2 : kg).toFixed(2));
+      it.yield2 = calc.yield;
+      weight.value = it.weight; yld.value = it.yield2;
+      updateCalc();
+    });
+    const grid = el("div", { class: "calc-grid" });
+    grid.append(itemField("어종(선택)", species), itemField("1kg 가격", price, "원", [note]),
+      itemField("무게(한 마리)", weight, "kg", [use]), itemField("구매 단위", unit),
+      itemField("수율", yld, "(0.4 = 40%)"), itemField("손질 방법", prep), itemField("손질비", prepCost, "원/kg"));
+    box.append(head, grid, el("div", { class: "ci-result", role: "status" }));
+    holder.append(box);
+  });
 }
 
 function renderCalc() {
   const list = el("datalist", { id: "calcSpeciesList" });
   DATA.species.forEach((s) => list.append(el("option", { value: speciesLabel(s) })));
   document.getElementById("view-calc").append(list);
-  const prep = document.getElementById("calcPrep");
-  PREP_COSTS.forEach(([id, name, cost]) => prep.append(el("option", { value: id }, cost ? `${name} · kg당 ${fmt(cost)}원` : name)));
-  prep.append(el("option", { value: "custom" }, "직접 입력"));
-  const fields = { calcPeople: "people", calcPortion: "portion", calcYield: "yield", calcSpecies: "species",
-                   calcPrice: "price", calcWeight: "weight", calcUnit: "unit", calcYield2: "yield2",
-                   calcPrep: "prep", calcPrepCost: "prepCost" };
-  Object.entries(fields).forEach(([id, key]) => { document.getElementById(id).value = calc[key]; });
+  const fields = { calcPeople: "people", calcPortion: "portion", calcYield: "yield" };
   Object.entries(fields).forEach(([id, key]) => {
-    document.getElementById(id).addEventListener("input", (e) => {
-      calc[key] = e.target.value;
-      if (key === "price") document.getElementById("calcPriceNote").textContent = "";
-      updateCalc();
-    });
+    const n = document.getElementById(id);
+    n.value = calc[key];
+    n.addEventListener("input", () => { calc[key] = n.value; updateCalc(); });
   });
-  prep.addEventListener("change", () => {
-    const hit = PREP_COSTS.find(([id]) => id === prep.value);
-    if (hit) { calc.prepCost = hit[2]; document.getElementById("calcPrepCost").value = hit[2]; }
+  document.getElementById("calcAdd").addEventListener("click", () => {
+    const last = calc.items[calc.items.length - 1];
+    calc.items.push({ ...ITEM_DEFAULT, yield2: last ? last.yield2 : 0.4 });
+    renderCalcItems();
     updateCalc();
+    document.querySelector(`.calc-item[data-index="${calc.items.length - 1}"] .ci-species`).focus();
   });
-  // 손질비를 직접 고치면 손질 방법은 '직접 입력'이 된다
-  document.getElementById("calcPrepCost").addEventListener("input", () => {
-    const hit = PREP_COSTS.find(([id]) => id === calc.prep);
-    if (hit && hit[2] !== Number(calc.prepCost)) { calc.prep = "custom"; prep.value = "custom"; updateCalc(); }
-  });
-  document.getElementById("calcSpecies").addEventListener("change", (e) => {
-    const q = e.target.value.trim();
-    const s = DATA.species.find((x) => x === q || speciesLabel(x) === q || LABELS[x] === q);
-    const hit = s && latestPrice(s);
-    if (!hit) return;
-    calc.price = hit.price;
-    document.getElementById("calcPrice").value = hit.price;
-    document.getElementById("calcPriceNote").textContent =
-      `${speciesLabel(s)} ${hit.date.slice(5).replace("-", "/")} ${hit.state === "활" ? "활어" : "선어"} 평균 경락가`;
-    updateCalc();
-  });
-  document.getElementById("calcUseNeed").addEventListener("click", () => {
-    const kg = needKg();
-    if (kg === null) return;
-    // 반 마리로 사면 한 마리 무게는 두 배여야 한다. 수율도 위 값을 따른다
-    calc.weight = Number((calc.unit === "half" ? kg * 2 : kg).toFixed(2));
-    calc.yield2 = calc.yield;
-    document.getElementById("calcWeight").value = calc.weight;
-    document.getElementById("calcYield2").value = calc.yield2;
-    updateCalc();
-  });
+  renderCalcItems();
   updateCalc();
 }
 

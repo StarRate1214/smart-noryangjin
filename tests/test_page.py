@@ -587,6 +587,7 @@ def test_season_tab_lists_monthly_picks_and_opens_chart(page, site):
 
 def test_calculator_needed_weight_and_cost(page, site):
     page.click("#tab-calc")
+    item = lambda i, cls: f'.calc-item[data-index="{i}"] .{cls}'  # noqa: E731
     # 기본값: 4명 x 250g / 0.4 = 2.5kg 한 마리, 큰 생선이면 5kg 반 마리
     need = page.inner_text("#calcNeed")
     assert "2.50kg짜리 한 마리 또는 5.00kg짜리 반 마리를 사세요" in need
@@ -596,36 +597,46 @@ def test_calculator_needed_weight_and_cost(page, site):
     page.fill("#calcPeople", "1")
     assert "반 마리" not in page.inner_text("#calcNeed")  # 0.5kg x 2 = 1kg 은 큰 생선이 아니다
     page.fill("#calcPeople", "6")
-    page.click("#calcUseNeed")
-    assert page.input_value("#calcWeight") == "3"
-    page.fill("#calcPrice", "20000")
-    page.select_option("#calcPrep", "fillet")
-    assert page.input_value("#calcPrepCost") == "2000"
+    page.click(item(0, "ci-use"))
+    assert page.input_value(item(0, "ci-weight")) == "3"
+    page.fill(item(0, "ci-price"), "20000")
+    page.select_option(item(0, "ci-prep"), "fillet")
+    assert page.input_value(item(0, "ci-prepCost")) == "2000"
     cost = page.inner_text("#calcCost")
     assert "66,000원" in cost and "1인당 11,000원" in cost  # 20,000 x 3 + 2,000 x 3
     # 수율(위에서 가져온 0.5)로 나오는 회: 3kg x 0.5 = 1,500g = 6명 x 250g
-    assert page.input_value("#calcYield2") == "0.5"
+    assert page.input_value(item(0, "ci-yield")) == "0.5"
     assert "1,500g" in cost and "6.0인분" in cost
     # 손질비를 고치면 '직접 입력'
-    page.fill("#calcPrepCost", "2500")
-    assert page.input_value("#calcPrep") == "custom" and "67,500원" in page.inner_text("#calcCost")
+    page.fill(item(0, "ci-prepCost"), "2500")
+    assert page.input_value(item(0, "ci-prep")) == "custom" and "67,500원" in page.inner_text("#calcCost")
     # 반 마리: 6kg 한 마리의 반(3kg)을 산다
-    page.select_option("#calcUnit", "half")
-    page.click("#calcUseNeed")
-    assert page.input_value("#calcWeight") == "6"
+    page.select_option(item(0, "ci-unit"), "half")
+    page.click(item(0, "ci-use"))
+    assert page.input_value(item(0, "ci-weight")) == "6"
+    assert "6kg 반 마리" in page.inner_text(item(0, "ci-result"))
+    assert "67,500원" in page.inner_text("#calcCost")
+    # 어종 추가: 두 번째 줄 1kg x 30,000원 + 회 4,000원 → 합계에 더해진다
+    page.click("#calcAdd")
+    assert page.locator(".calc-item").count() == 2
+    page.fill(item(1, "ci-price"), "30000")
+    page.fill(item(1, "ci-weight"), "1")
     cost = page.inner_text("#calcCost")
-    assert "67,500원" in cost and "6kg 반 마리" in cost and "1,500g" in cost
-    page.select_option("#calcUnit", "whole")
+    assert "합계(2종)" in cost and "101,500원" in cost  # 67,500 + 34,000
+    assert "2,000g" in cost and "8.0인분" in cost  # 새 줄은 앞 줄 수율(0.5)을 이어받는다: 1,500g + 1kg x 0.5
     # 어종을 고르면 최근 거래일 평균 경락가가 들어간다
     species = page.evaluate("DATA.species.find((s) => latestPrice(s))")
-    page.fill("#calcSpecies", species)
-    page.dispatch_event("#calcSpecies", "change")
-    assert int(page.input_value("#calcPrice")) == page.evaluate(f"latestPrice({json.dumps(species)}).price")
-    assert "평균 경락가" in page.inner_text("#calcPriceNote")
-    # 입력값은 다시 열어도 남는다
+    page.fill(item(1, "ci-species"), species)
+    page.dispatch_event(item(1, "ci-species"), "change")
+    assert int(page.input_value(item(1, "ci-price"))) == page.evaluate(f"latestPrice({json.dumps(species)}).price")
+    assert "평균 경락가" in page.inner_text(item(1, "ci-note"))
+    # 입력값은 다시 열어도 남고, 줄을 뺄 수 있다
     page.reload()
     page.click("#tab-calc")
-    assert page.input_value("#calcPeople") == "6" and page.input_value("#calcPrepCost") == "2500"
+    assert page.input_value("#calcPeople") == "6" and page.input_value(item(0, "ci-prepCost")) == "2500"
+    assert page.locator(".calc-item").count() == 2 and page.input_value(item(1, "ci-species")) == species
+    page.click(item(1, "ci-remove"))
+    assert page.locator(".calc-item").count() == 1 and "합계(2종)" not in page.inner_text("#calcCost")
 
 
 def test_chart_dates_show_weekday(page):

@@ -578,6 +578,35 @@ def test_season_tab_lists_monthly_picks_and_opens_chart(page, site):
     assert page.evaluate("view.species") == expected[0]
 
 
+def test_calculator_needed_weight_and_cost(page, site):
+    page.click("#tab-calc")
+    # 기본값: 4명 x 250g / 0.4 = 2.5kg
+    assert "2.50kg" in page.inner_text("#calcNeed")
+    page.fill("#calcPeople", "6")
+    page.fill("#calcYield", "0.5")
+    assert "3.00kg" in page.inner_text("#calcNeed")
+    page.click("#calcUseNeed")
+    assert page.input_value("#calcWeight") == "3"
+    page.fill("#calcPrice", "20000")
+    page.select_option("#calcPrep", "fillet")
+    assert page.input_value("#calcPrepCost") == "2000"
+    cost = page.inner_text("#calcCost")
+    assert "66,000원" in cost and "1인당 11,000원" in cost  # 20,000 x 3 + 2,000 x 3
+    # 손질비를 고치면 '직접 입력'
+    page.fill("#calcPrepCost", "2500")
+    assert page.input_value("#calcPrep") == "custom" and "67,500원" in page.inner_text("#calcCost")
+    # 어종을 고르면 최근 거래일 평균 경락가가 들어간다
+    species = page.evaluate("DATA.species.find((s) => latestPrice(s))")
+    page.fill("#calcSpecies", species)
+    page.dispatch_event("#calcSpecies", "change")
+    assert int(page.input_value("#calcPrice")) == page.evaluate(f"latestPrice({json.dumps(species)}).price")
+    assert "평균 경락가" in page.inner_text("#calcPriceNote")
+    # 입력값은 다시 열어도 남는다
+    page.reload()
+    page.click("#tab-calc")
+    assert page.input_value("#calcPeople") == "6" and page.input_value("#calcPrepCost") == "2500"
+
+
 def test_update_button_runs_workflow_and_reports_done(page):
     calls = []
     run = {"id": 7, "status": "in_progress", "conclusion": None, "html_url": "https://github.com/run/7"}

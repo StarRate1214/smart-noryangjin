@@ -83,7 +83,11 @@
   "auto:price|찰넙치|활|avg"
  ],
  "2026-12-07": [
+  "auto:price|감성돔#수입|활|avg",
+  "auto:price|방어#국산|활|avg",
   "auto:price|우럭|활|avg",
-  "auto:price|점성어|활|avg"
+  "auto:price|점성어|활|avg",
+  "auto:price|참돔#자연산|활|avg",
+  "auto:price|흑점줄전갱이|활|avg"
  ]
 }

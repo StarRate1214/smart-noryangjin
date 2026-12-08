@@ -432,6 +432,13 @@
       <p class="hint">여러 어종을 사면 '＋ 어종 추가'로 줄을 늘리고, 맨 아래에서 모두 더한 값을 봅니다. 어종마다 kg당 가격 × 무게 + 손질비, 그리고 수율로 회(살)가 얼마나 나오는지 계산합니다. 방어·참치처럼 큰 생선은 반 마리도 살 수 있어, 반 마리를 고르면 한 마리 무게의 절반 값으로 셉니다. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니 가게에서 들은 값으로 바꿔 넣으세요.</p>
       <div id="calcItems"></div>
       <button type="button" class="add" id="calcAdd">＋ 어종 추가</button>
+      <div class="calc-grid calc-discount">
+        <label>상품권 할인(온누리·수산대전) <select id="calcDiscountPreset">
+          <option value="0">없음</option><option value="5">5%</option><option value="7">7%</option>
+          <option value="10">10%</option><option value="20">20%</option><option value="custom">직접 입력</option></select></label>
+        <label>할인율 <span class="calc-input"><input type="number" id="calcDiscount" min="0" max="100" step="1" inputmode="decimal"> %</span>
+          <span class="hint">원물값에만 적용되고 손질비는 할인되지 않습니다.</span></label>
+      </div>
       <div class="calc-result" id="calcCost" role="status"></div>
       <p class="hint">손질비는 노량진 가게들이 흔히 받는 값이고 업체마다 조금씩 다릅니다. 손질비 칸을 직접 고쳐도 됩니다.</p>
     </div>
@@ -1968,12 +1975,15 @@ const PREP_COSTS = [
   ["salmon", "연어 손질", 2000],
 ];
 const ITEM_DEFAULT = { species: "", price: "", weight: "", unit: "whole", yield2: 0.4, prep: "sashimi", prepCost: 4000, note: "" };
-const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, items: [{ ...ITEM_DEFAULT }] };
+const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, discount: 0, items: [{ ...ITEM_DEFAULT }] };
+// 온누리상품권·수산대전 상품권 할인율(%) 빠른 선택. 할인은 원물값에만 적용되고 손질비에는 적용되지 않는다
+const DISCOUNT_PRESETS = [0, 5, 7, 10, 20];
 // 필요한 원물의 두 배가 이 무게(kg) 이상이면 '반 마리' 구매도 권한다(방어·참치 같은 큰 생선은 반 마리로 판다)
 const HALF_MIN_KG = 4;
 const calc = (() => {
   const saved = load("nr.calc", {}) || {};
-  const c = { ...CALC_DEFAULT, people: saved.people ?? 4, portion: saved.portion ?? 250, yield: saved.yield ?? 0.4 };
+  const c = { ...CALC_DEFAULT, people: saved.people ?? 4, portion: saved.portion ?? 250, yield: saved.yield ?? 0.4,
+              discount: saved.discount ?? 0 };
   if (Array.isArray(saved.items) && saved.items.length) c.items = saved.items.map((it) => ({ ...ITEM_DEFAULT, ...it }));
   else if (saved.price || saved.weight) {
     // 예전(어종 하나) 저장값을 첫 줄로 옮긴다
@@ -2002,14 +2012,21 @@ function needKg() {
 }
 
 // 한 줄(어종 하나) 계산. 값이 모자라면 null
+// 상품권 할인율(0~1). 범위를 벗어나면 0
+function discountRate() {
+  const d = Number(calc.discount);
+  return d > 0 && d <= 100 ? d / 100 : 0;
+}
+
 function itemCost(it) {
   const price = Number(it.price), weight = Number(it.weight), prepCost = Number(it.prepCost) || 0, y = Number(it.yield2);
   if (!(price > 0 && weight > 0)) return null;
   const half = it.unit === "half";
   const buy = half ? weight / 2 : weight;  // 실제로 사는 무게
   const fish = price * buy, prep = prepCost * buy;
+  const off = fish * discountRate();  // 할인은 원물값에만
   const meat = y > 0 && y <= 1 ? buy * y * 1000 : null;
-  return { price, weight, prepCost, half, buy, fish, prep, total: fish + prep, meat, y };
+  return { price, weight, prepCost, half, buy, fish, off, prep, total: fish - off + prep, meat, y };
 }
 
 const kgOf = (v) => `${Number(v.toFixed(2))}kg`;
@@ -2046,6 +2063,7 @@ function updateCalc() {
         const prepName = (PREP_COSTS.find(([id]) => id === it.prep) || [, "직접 입력"])[1];
         box.append(el("b", {}, `소계 ${won(Math.round(r.total))}`), el("br"),
           el("span", {}, `원물 ${won(Math.round(r.fish))} (${fmt(r.price)}원 × ${kgOf(r.buy)}${r.half ? ` · ${r.weight}kg 반 마리` : ""})` +
+            (r.off ? ` − 상품권 할인 ${won(Math.round(r.off))}` : "") +
             ` + 손질비 ${won(Math.round(r.prep))} (${prepName}, ${fmt(r.prepCost)}원 × ${kgOf(r.buy)})`));
         if (r.meat !== null) box.append(el("br"), el("span", {}, `나오는 회(살) 약 ${fmt(r.meat)}g (수율 ${Math.round(r.y * 100)}%)`));
         else box.append(el("br"), el("span", { class: "bad" }, "수율은 0~1 사이(예: 0.4)로 넣으세요."));
@@ -2064,7 +2082,10 @@ function updateCalc() {
   const sum = (k) => done.reduce((t, r) => t + (r[k] || 0), 0);
   const total = sum("total"), meat = sum("meat");
   cost.append(el("span", {}, done.length > 1 ? `합계(${done.length}종) ` : "합계 "), el("span", { class: "big" }, won(Math.round(total))), el("br"),
-    el("span", {}, `원물 ${won(Math.round(sum("fish")))} + 손질비 ${won(Math.round(sum("prep")))} · 원물 ${kgOf(sum("buy"))}`));
+    el("span", {}, `원물 ${won(Math.round(sum("fish")))}` +
+      (sum("off") ? ` − 상품권 할인 ${won(Math.round(sum("off")))}(${Number(calc.discount)}%)` : "") +
+      ` + 손질비 ${won(Math.round(sum("prep")))} · 원물 ${kgOf(sum("buy"))}`));
+  if (sum("off")) cost.append(el("br"), el("span", { class: "sub" }, `할인 전 ${won(Math.round(total + sum("off")))} · 손질비는 할인되지 않습니다`));
   if (meat > 0) {
     cost.append(el("br"), el("span", {}, "나오는 회(살) 약 "), el("b", {}, `${fmt(meat)}g`),
       el("span", {}, portion > 0 ? ` · 약 ${(meat / portion).toFixed(1)}인분 (1인 ${fmt(portion)}g)` : ""),
@@ -2162,6 +2183,19 @@ function renderCalc() {
   const list = el("datalist", { id: "calcSpeciesList" });
   DATA.species.forEach((s) => list.append(el("option", { value: speciesLabel(s) })));
   document.getElementById("view-calc").append(list);
+  // 상품권 할인: 빠른 선택(5·7·10·20%)과 직접 입력. 직접 고친 값이 빠른 선택에 없으면 '직접 입력'
+  const preset = document.getElementById("calcDiscountPreset"), discount = document.getElementById("calcDiscount");
+  const syncPreset = () => {
+    const d = Number(calc.discount) || 0;
+    preset.value = DISCOUNT_PRESETS.includes(d) ? String(d) : "custom";
+  };
+  discount.value = calc.discount;
+  syncPreset();
+  preset.addEventListener("input", () => {
+    if (preset.value === "custom") { discount.focus(); return; }
+    calc.discount = Number(preset.value); discount.value = calc.discount; updateCalc();
+  });
+  discount.addEventListener("input", () => { calc.discount = discount.value; syncPreset(); updateCalc(); });
   const fields = { calcPeople: "people", calcPortion: "portion", calcYield: "yield" };
   Object.entries(fields).forEach(([id, key]) => {
     const n = document.getElementById(id);

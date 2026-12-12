@@ -1,10 +1,4 @@
 {
- "2026-11-27": [
-  "auto:price|도다리|활|avg",
-  "auto:price|우럭|활|avg",
-  "auto:price|줄돔#국산|활|avg",
-  "auto:price|참돔#자연산|활|avg"
- ],
  "2026-11-28": [
   "auto:price|넙치#자연산|활|avg",
   "auto:price|도다리|활|avg",
@@ -87,5 +81,8 @@
  "2026-12-11": [
   "auto:price|민어|활|avg",
   "auto:price|자바리|활|avg"
+ ],
+ "2026-12-12": [
+  "auto:price|능성어|활|avg"
  ]
 }

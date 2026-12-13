@@ -16,6 +16,7 @@ import pytest
 
 import alerts
 import pipeline
+import shops
 from tests.conftest import ROOT
 
 pytestmark = pytest.mark.browser
@@ -73,6 +74,28 @@ def build_reference(kind, rows):
     return pipeline.summarize(pipeline.reference_rows(latest))
 
 
+SHOP_BOARD = """국내산
+광어 (완도) kg 3.8만원 (3.5-4.5kg)(반/반)
+방어 (축양) kg 2.3 만원 (8.0-10.0kg)(반/반)
+일본산
+방 어(1번) kg 3.8만원 (6.8-7.8kg)(반/반)
+돌가자미 kg 1.8 만원 (1.0-1.5kg)
+"""
+SHOP_BOARD_2 = """일산방어(5.7~6.3k)업다운ㅡ36000  6마리있음
+일산방어(4~4.5k)업다운ㅡ34000. 완판
+"""
+
+
+def shop_prices(date):
+    """가게 시세 탭용 prices.json: 두 가게가 마지막 거래일에 올린 시세표."""
+    rows = []
+    for shop, text in (("가게가", SHOP_BOARD), ("가게나", SHOP_BOARD_2)):
+        items, _, _ = shops.parse_message(text)
+        rows += [{"date": date, "ts": f"{date}T09:00:00+09:00", "shop": shop, **i} for i in items]
+    notices = [{"date": date, "ts": f"{date}T09:00:00+09:00", "shop": "가게가", "notes": ["작업비는 마리당"]}]
+    return {"updated": date, "items": rows, "notices": notices, "unparsed": []}
+
+
 @pytest.fixture(params=["sample", "real"])
 def site(request, tmp_path, frozen_today):
     rows = build_rows(request.param)
@@ -85,6 +108,9 @@ def site(request, tmp_path, frozen_today):
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
     history = pipeline.summarize(pipeline.all_rows() if request.param == "real" else rows)
     (tmp_path / "history.json").write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "data" / "shops").mkdir(parents=True)
+    (tmp_path / "data" / "shops" / "prices.json").write_text(
+        json.dumps(shop_prices(max(r[0] for r in rows)), ensure_ascii=False), encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -196,8 +222,10 @@ def test_origin_filter_updates_title(page):
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 960), (750, 832), (984, 1092)])
 def test_no_horizontal_scroll_on_phone(page, width, height):
     page.set_viewport_size({"width": width, "height": height})
-    for tab in ("#tab-week", "#tab-today", "#tab-price", "#tab-season", "#tab-calc", "#tab-alert"):
+    for tab in ("#tab-week", "#tab-today", "#tab-price", "#tab-shops", "#tab-season", "#tab-calc", "#tab-alert"):
         page.click(tab)
+        if tab == "#tab-shops":
+            page.wait_for_selector("#shopList .shop-group")
         assert page.evaluate("document.documentElement.scrollWidth") <= width
 
 
@@ -937,3 +965,31 @@ def test_week_table_year_ago_column(page, site):
         kinds = wanted[species]
         total += v * (("" in kinds) + (kind in kinds and kind != ""))
     assert number(foot[-1]) == pytest.approx(total, abs=2.0)
+
+
+def test_shop_prices_tab_groups_compares_and_fills_calculator(page):
+    page.click("#tab-shops")
+    page.wait_for_selector("#shopList .shop-group")
+    groups = page.locator("#shopList .shop-group h3").all_inner_texts()
+    assert groups[0].startswith("방어") and groups[0].endswith("2곳")  # 가게가 많은 어종이 먼저
+    bangeo = page.locator("#shopList .shop-group").first
+    rows = bangeo.locator("li")
+    assert rows.count() == 4
+    # 싼 값부터, 완판은 맨 뒤에 흐리게
+    prices = [number(t.split("원")[0]) for t in bangeo.locator(".si-price b").all_inner_texts()]
+    assert prices[:3] == sorted(prices[:3]) and prices[0] == 23000
+    assert "sold" in rows.nth(3).get_attribute("class") and "완판" in rows.nth(3).inner_text()
+    assert "가장 쌈" in rows.nth(0).inner_text()
+    if page.evaluate("DATA.species.includes('방어')"):
+        assert "경락가" in rows.nth(0).inner_text() and "배" in rows.nth(0).inner_text()
+    assert "가게가: 작업비는 마리당" in page.text_content("#shopNotices")
+    # 어종 칩으로 거르기
+    page.locator("#shopSpecies .chip", has_text="돌가자미").click()
+    assert page.locator("#shopList .shop-group").count() == 1
+    # 계산기에 넣기: 가격과 크기 가운데 값이 들어간다
+    page.locator("#shopList .si-use").first.click()
+    assert not page.is_hidden("#view-calc")
+    last = page.locator("#calcItems .calc-item").last
+    assert last.locator(".ci-price").input_value() == "18000"
+    assert last.locator(".ci-weight").input_value() == "1.25"
+    assert "가게가" in last.locator(".ci-note").inner_text()

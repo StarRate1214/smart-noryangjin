@@ -58,8 +58,58 @@ def test_price_formats(line, price):
 
 def test_line_without_price_is_not_an_item():
     assert shops.parse_item("오늘 물건 좋습니다") is None
-    _, notes, bad = shops.parse_message("오늘 물건 좋습니다\n방어 kg 시세 문의")
-    assert notes == ["오늘 물건 좋습니다"] and bad == ["방어 kg 시세 문의"]
+    # 숫자가 있는데 가격으로 못 읽은 줄만 unparsed, 숫자 없는 줄('kg' 열 이름 등)은 공지로 둔다
+    _, notes, bad = shops.parse_message("오늘 물건 좋습니다\n방어 kg 시세 문의\n방어 시세 2만원대 문의")
+    assert notes == ["오늘 물건 좋습니다", "방어 kg 시세 문의"] and bad == ["방어 시세 2만원대 문의"]
+
+
+YUNHO = """2026년12월 13일 윤호수산 시세단가
+(원산지.      무게.          kg단가)
+
+양식제주광어(2.3k)업다운ㅡ35000
+
+통영참돔(2~2.2k)업다운ㅡ26000  2마리있음. 완판
+
+##중국산###
+
+아 ~~없다
+
+###일본산#####
+
+일산방어(5.7~6.3k)업다운ㅡ36000  6마리있음
+
+###노르웨이##
+연어1k20000(6~7k사이)10시전에주문주세요
+"""
+
+
+def test_parse_dash_price_board():
+    items, notes, bad = shops.parse_message(YUNHO)
+    assert bad == [] and notes == ["2026년12월 13일 윤호수산 시세단가"]
+    got = [(i["name"], i["species"], i["origin"], i["detail"], i["price"], i["size_min"], i["size_max"],
+            i.get("sold_out", False), i.get("note")) for i in items]
+    assert got == [
+        ("광어", "넙치", "국내산", "양식 제주", 35000, 2.3, 2.3, False, None),
+        ("참돔", "참돔", "국내산", "통영", 26000, 2.0, 2.2, True, "2마리있음. 완판"),
+        ("방어", "방어", "일본산", "", 36000, 5.7, 6.3, False, "6마리있음"),
+        ("연어", "연어", "노르웨이산", "", 20000, 6.0, 7.0, False, "10시전에주문주세요"),
+    ]
+
+
+def test_numbered_name_and_whole_only():
+    items, _, _ = shops.parse_message("국내산\n도미  2번(통영) kg 2.7만원 (2.0-2.4kg) (마리)")
+    assert [(i["name"], i["species"], i["detail"], i["half"]) for i in items] == [("도미", "참돔", "2번 통영", False)]
+
+
+def test_build_skips_test_messages(tmp_path, monkeypatch):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    rows = [{"ts": "2026-12-13T09:00:00+09:00", "room": "테스트방", "shop": "테스트", "text": SAMPLE, "hash": "t"},
+            {"ts": "2026-12-13T09:00:00+09:00", "room": "가게방", "shop": "가게A", "text": SAMPLE, "hash": "a"}]
+    text = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
+    (inbox / "2026-12-13.jsonl").write_text(text, encoding="utf-8")
+    monkeypatch.setattr(shops, "INBOX_DIR", inbox)
+    assert {i["shop"] for i in shops.build(datetime.date(2026, 12, 13))["items"]} == {"가게A"}
 
 
 def test_build_dedupes_and_keeps_recent(tmp_path, monkeypatch):

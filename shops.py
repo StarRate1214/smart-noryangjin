@@ -320,7 +320,8 @@ def merge_revisions(date, shop, revisions):
     """같은 날 같은 가게의 시세표 여러 판(수집폰이 공지를 매시간 다시 읽은 것)을 합친다.
 
     가격 기록은 지우지 않는다. 품목은 처음 본 시각(ts)을 두고, 나중 판에서 '완판'이 붙거나 줄이 빠지면
-    sold_out 과 그 시각(sold_out_at)을 남긴다. 다시 나타나면 sold_out 을 푼다. 가격이 바뀌면 처음 값을 price_first 로 둔다.
+    sold_out 과 그 시각(sold_out_at)을 남긴다. 다시 나타나면 sold_out 을 푼다.
+    가격이 바뀌면 처음 값을 price_first 로 둔다.
     """
     merged = {}
     for ts, items in revisions:
@@ -387,7 +388,9 @@ def assist(text, items, bad, allow_api):
     llm = shops_llm.parse(text, allow_api=allow_api)
     if not llm:
         return items, bad
-    squash = lambda s: re.sub(r"\s+", "", clean(s))
+    def squash(s):
+        return re.sub(r"\s+", "", clean(s))
+
     if not items:
         covered = {squash(i["line"]) for i in llm}
         return [from_llm(i) for i in llm], [b for b in bad if squash(b) not in covered]

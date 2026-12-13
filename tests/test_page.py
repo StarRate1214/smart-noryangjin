@@ -82,6 +82,8 @@ def site(request, tmp_path, frozen_today):
     html = pipeline.render_page(rows, request.param, build_reference(request.param, rows), alert_info,
                                 build_season(request.param), build_weekday(request.param))
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    history = pipeline.summarize(pipeline.all_rows() if request.param == "real" else rows)
+    (tmp_path / "history.json").write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -191,7 +193,7 @@ def test_origin_filter_updates_title(page):
 
 def test_no_horizontal_scroll_on_phone(page):
     page.set_viewport_size({"width": 390, "height": 844})
-    for tab in ("#tab-week", "#tab-price"):
+    for tab in ("#tab-week", "#tab-today", "#tab-price"):
         page.click(tab)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
 
@@ -834,3 +836,70 @@ def test_level_cards_compare_average_and_high(page, site):
         assert "작년" in text and "직전 3개월 대비" in text and re.search(r"[+−±]\d+%", text)
         assert page.locator(gauge_id).is_visible()
     assert "고가 평균" in page.inner_text("#levelHighDetail")
+
+
+def test_week_table_shows_one_day_on_phone(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("document.querySelectorAll('#weekTable thead th').length === 4")
+    heads = page.locator("#weekTable thead th").all_inner_texts()
+    assert heads[0] == "어종" and heads[-2:] == ["합계", "전주 대비"]
+    chips = page.locator("#weekDays .chip")
+    assert chips.count() >= 2 and page.is_visible("#weekDays")
+    chips.first.click()  # 첫 거래일(보통 월요일)
+    assert page.locator("#weekTable thead th").nth(1).inner_text().endswith("(월)") or chips.count() < 7
+    page.locator("#weekDays .chip", has_text="전체").click()
+    assert page.locator("#weekTable thead th").count() == chips.count() - 1 + 3
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    # 넓은 화면으로 돌아가면 모든 요일이 다시 나온다
+    page.set_viewport_size({"width": 1100, "height": 900})
+    page.wait_for_function("!document.getElementById('weekTable').classList.contains('compact')")
+    assert not page.is_visible("#weekDays")
+
+
+def test_price_chart_long_and_custom_ranges(page, site):
+    page.click("#tab-price")
+    short = page.evaluate("document.getElementById('plot').data[0].x.length")
+    page.locator("#ranges .chip", has_text="전체").click()
+    if site["kind"] == "sample":
+        # 샘플은 원본이 30일뿐이라 긴 기간도 원본으로 그린다
+        assert "하루 합계" not in page.inner_text("#chartSub") and page.is_visible("#origins")
+        return
+    page.wait_for_function("document.getElementById('chartSub').textContent.includes('하루 합계')")
+    page.wait_for_function("historyState === 'ready'")
+    assert not page.is_visible("#origins") and page.is_visible("#rangeNote")
+    longer = page.evaluate("document.getElementById('plot').data[0].x.length")
+    assert longer > short
+    page.locator("#ranges .chip", has_text="직접 설정").click()
+    first = page.evaluate("HISTORY.dates[0]")
+    page.fill("#rangeFrom", first)
+    page.dispatch_event("#rangeFrom", "change")
+    assert page.inner_text("#chartSub").startswith(first[2:].replace("-", "."))
+    page.reload()
+    page.click("#tab-price")
+    assert page.locator("#ranges .chip[aria-pressed=true]").inner_text() == "직접 설정"  # 기간 선택은 저장된다
+    page.locator("#ranges .chip", has_text="2주").click()
+    assert page.is_visible("#origins") and not page.is_visible("#rangeNote")
+
+
+def test_today_tab_ranks_cheap_species_and_opens_chart(page):
+    page.click("#tab-today")
+    assert page.is_visible("#view-today")
+    assert "추천" in page.inner_text("#todayTitle")
+    assert "직전 12거래일" in page.inner_text("#todayHint")
+    cards = page.locator("#todayGood li[data-species]")
+    for i in range(cards.count()):
+        assert "비쌈" not in cards.nth(i).inner_text()
+    dear = page.locator("#todayDear li[data-species]")
+    for i in range(dear.count()):
+        assert "비쌈" in dear.nth(i).inner_text()
+    before = page.inner_text("#todayDate")
+    page.click("#todayPrev")
+    assert page.inner_text("#todayDate") != before
+    page.locator("#todayStates .chip", has_text="선어").click()
+    assert "선어" in page.inner_text("#todayTitle")
+    target = page.locator("#todayGood li[data-species], #todayDear li[data-species]").first
+    if target.count():
+        species = target.get_attribute("data-species")
+        target.click()
+        assert page.locator("#tab-price").get_attribute("aria-selected") == "true"
+        assert page.evaluate("view.species") == species

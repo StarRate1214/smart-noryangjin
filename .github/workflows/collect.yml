@@ -119,7 +119,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data index.html
+          git add data index.html history.json
           git diff --cached --quiet || git commit -m "chore: update market data $(TZ=Asia/Seoul date +%F)"
           # GitHub 가 push 를 일시적으로 거부하는 일이 있어(2026-11-04 Internal Server Error) 받은 데이터를 버리지 않도록
           # 다시 시도한다. 그 사이 main 이 앞서 나갔으면 그 위로 올린다.

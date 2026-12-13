@@ -49,6 +49,8 @@ COMPLETE_HOUR = 5
 DEBUG_DIR = ROOT / "debug"
 TEMPLATE_FILE = ROOT / "templates" / "dashboard.html"
 OUTPUT_FILE = ROOT / "index.html"
+# 쌓인 원본 전체의 어종|상태별 일별 요약. 시세 차트에서 30일보다 긴 기간을 고르면 페이지가 불러온다
+HISTORY_FILE = ROOT / "history.json"
 
 # 시장 표기(왼쪽)와 다른 이름(오른쪽). 화면과 알림에는 '통상명(표준명)' 한 가지 꼴로 보인다(예: 우럭(조피볼락),
 # 광어(넙치)). 시장 표기가 통상명이면 그대로 앞에, 표준명이면(STANDARD_NAMES) 흔히 부르는 이름을 앞에 둔다.
@@ -618,7 +620,9 @@ def main():
         history = summarize(all_rows())
         season, weekday = season_stats(history), weekday_stats(history)
     else:
+        history = summarize(rows)
         season, weekday = sample_season(), sample_weekday()
+    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     page = render_page(rows, source, reference, alert_info(source), season, weekday)
     OUTPUT_FILE.write_text(page, encoding="utf-8")
     print(f"완료: {OUTPUT_FILE.relative_to(ROOT)} 생성 ({len(rows)}행, {len({r[1] for r in rows})}종, 소스={source})")

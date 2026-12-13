@@ -2,7 +2,7 @@
   "auto": {
     "enabled": true,
     "mode": "price",
-    "window": 5,
+    "window": 6,
     "off": [
       "보리새우"
     ],

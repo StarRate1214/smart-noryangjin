@@ -48,6 +48,8 @@ PRICE = re.compile(
 # '도미3k업다운28000', '감성돔(1.5~1.7k)업28000'처럼 '업·다운' 바로 뒤에 대시 없이 가격을 붙이기도 한다
 DASH_PRICE = re.compile(
     r"(?:(?:업\s*다운|업|다운|엡)\s*[ㅡᅳ\-—–=:]*|[ㅡᅳ\-—–=:]+)\s*(?P<d>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?")
+# 'ㅡ350'처럼 끝의 '00'을 빠뜨린 세 자리 가격(35000 의 오타). ×100 으로 읽고 price_fixed 에 남긴다
+DASH_TYPO = re.compile(r"[ㅡᅳ]\s*(?P<d>[1-9]\d{2})(?![\d.,])\s*원?")
 # 괄호 없이 이름에 붙여 쓴 크기: '농어2.8k', '광어. 2.1~2.3k', '도미2.k~2.5k', '붉바리500~400g', '잿방어 3다운'
 NAME_SIZE = re.compile(
     r"[\s.]*(?P<lo>\d+(?:\.\d*)?)\s*(?P<lu>kg|k|g)?\s*(?:[-~∼]\s*(?P<hi>\d+(?:\.\d*)?)\s*(?P<hu>kg|k|g)?)?"
@@ -172,6 +174,7 @@ def official_species(name):
 
 def parse_item(line):
     """'방어 (축양) kg 2.3 만원 (8.0-10.0kg)(반/반)' → 품목 하나. 가격이 없으면 None."""
+    fixed = None  # 세 자리 오타 가격을 고쳐 읽었으면 '350→35000'
     m = PRICE.search(line)
     if m:
         if m.group("a"):
@@ -182,9 +185,15 @@ def parse_item(line):
             price = won(m.group("c"), "원")
     else:
         m = DASH_PRICE.search(line)
+        if not m:
+            m = DASH_TYPO.search(line)
+            if m:
+                fixed = "%s→%d" % (m.group("d"), int(m.group("d")) * 100)
         if not m or not re.search(r"[가-힣]", line[: m.start()]):
             return None
-        price = won(m.group("d"), "원")
+        price = int(m.group("d")) * 100 if fixed else won(m.group("d"), "원")
+        if fixed and not 5000 <= price <= 300000:
+            return None
     # '잿방어 3다운ㅡ38000'처럼 '업·다운'이 가격 쪽에 붙으면 이름 끝 숫자가 크기다
     updown = "d" in m.re.groupindex and bool(re.match(r"\s*(?:업|다운|엡)", m.group(0)))
     head, tail = line[: m.start()], line[m.end():]
@@ -249,6 +258,8 @@ def parse_item(line):
         item["origin_hint"] = "국내산"
     if SOLD_OUT.search(tail):
         item["sold_out"] = True
+    if fixed:
+        item["price_fixed"] = fixed
     if rest:
         item["note"] = rest
     return item

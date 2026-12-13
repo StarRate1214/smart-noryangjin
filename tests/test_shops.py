@@ -158,9 +158,13 @@ def test_china_section_is_not_domestic_and_untitled_top_is_domestic():
     assert bad == [] and [i["origin"] for i in items] == ["국내산", "중국산", "일본산"]
 
 
-def test_dash_price_typos_go_to_unparsed():
-    _, notes, bad = shops.parse_message("시마아지(1.3k업다운)ㅡ350\n전복10~11미ㅡ2 9000")
-    assert notes == [] and len(bad) == 2
+def test_dash_price_typos():
+    # 'ㅡ350'은 35000 에서 00 을 빠뜨린 오타로 읽고 표시해 둔다. 띄어 쓴 '2 9000'은 못 읽은 줄로 남긴다
+    items, notes, bad = shops.parse_message("시마아지(1.3k업다운)ㅡ350\n전복10~11미ㅡ2 9000")
+    assert [(i["name"], i["price"], i["price_fixed"], i["size_min"]) for i in items] == [
+        ("시마아지", 35000, "350→35000", 1.3)]
+    assert notes == [] and bad == ["전복10~11미ᅳ2 9000"]
+    assert shops.parse_item(shops.clean("방어 ㅡ 12")) is None and shops.parse_item(shops.clean("쥐치ㅡ020")) is None
 
 
 def test_build_merges_hourly_revisions_and_marks_sold_out(tmp_path, monkeypatch):

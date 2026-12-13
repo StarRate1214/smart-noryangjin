@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent
 INBOX_DIR = ROOT / "data" / "shops" / "inbox"
 PRICES_FILE = ROOT / "data" / "shops" / "prices.json"
 KEEP_DAYS = 60  # prices.json 에 남길 기간
+TEST_NAME = re.compile(r"테스트|test", re.IGNORECASE)
 
 # 구역 제목에 나오는 산지 구분. 앞에 있는 말이 먼저 걸린다
 ORIGIN_GROUPS = [("국내산", "국내산"), ("국산", "국내산"), ("일본산", "일본산"), ("일본", "일본산"),
@@ -34,19 +35,43 @@ ALIASES = {
     "대방어": "방어", "중방어": "방어", "특방어": "방어", "잿방어": "잿방어",
 }
 
-# 'kg 2.3 만원', 'kg3.8만원', 'kg 23,000원', 'kg당 2만3천원', '2.3만/kg'
+# 'kg 2.3 만원', 'kg3.8만원', 'kg 23,000원', 'kg당 2만3천원', '2.3만/kg', '1k20000'(1kg에 20,000원)
 PRICE = re.compile(
     r"(?:kg\s*당?\s*(?P<a>\d+(?:[.,]\d+)*)\s*(?P<au>만\s*(?:\d+\s*천)?\s*원?|천\s*원|원)?"
-    r"|(?P<b>\d+(?:[.,]\d+)*)\s*(?P<bu>만\s*(?:\d+\s*천)?\s*원?|천\s*원|원)\s*/\s*kg)",
+    r"|(?P<b>\d+(?:[.,]\d+)*)\s*(?P<bu>만\s*(?:\d+\s*천)?\s*원?|천\s*원|원)\s*/\s*kg"
+    r"|(?<![\d.])1\s*kg?\s*(?P<c>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?)",
     re.IGNORECASE,
 )
+# '양식제주광어(2.3k)업다운ㅡ35000'처럼 kg 표시 없이 줄 끝 쪽에 'ㅡ 가격'만 쓰는 가게.
+# NFKC 를 거치면 'ㅡ'(U+3161)는 'ᅳ'(U+1173)가 된다. 4자리 이상 숫자만 가격으로 본다(크기·수량과 헷갈리지 않게)
+DASH_PRICE = re.compile(r"(?:업\s*다운)?\s*[ㅡᅳ\-—–=:]+\s*(?P<d>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?")
 # '(8.0-10.0kg)', '(600-700g)', '(2.0-2.4kg↕️)', '(1.5kg 내외)', '(3kg)'
+# '(2.3k)', '(2~2.2k)'처럼 kg을 k로만 쓰는 가게도 있다
 SIZE = re.compile(
-    r"(?P<lo>\d+(?:\.\d+)?)\s*(?P<lu>kg|g)?\s*(?:[-~∼]\s*(?P<hi>\d+(?:\.\d+)?))?\s*(?P<hu>kg|g)", re.IGNORECASE
+    r"(?P<lo>\d+(?:\.\d+)?)\s*(?P<lu>kg|k(?![a-z])|g)?\s*(?:[-~∼]\s*(?P<hi>\d+(?:\.\d+)?))?\s*"
+    r"(?P<hu>kg|k(?![a-z])|g)",
+    re.IGNORECASE,
 )
 # 괄호 줄이라도 작업비·손질비처럼 가게 전체에 걸린 안내는 공지로 둔다
 SHOP_NOTE = re.compile(r"작업|손질|배송|택배|휴무|영업|/")
 HALF = re.compile(r"반\s*/\s*반|반\s*마리|반반")
+SOLD_OUT = re.compile(r"완판|품절|매진|소진")
+# 이름 앞에 붙여 쓰는 양식·자연산 구분과 산지. 떼어 세부로 옮긴다('양식제주광어' → 광어, 세부 '양식 제주')
+NAME_PREFIXES = ["자연산", "자연", "양식", "축양", "국산", "국내산", "일산", "일본산", "중국산", "노르웨이",
+                 "제주", "완도", "통영", "거제", "여수", "남해", "동해", "서해", "포항", "태안", "강원", "부산", "목포"]
+PREFIX_ORIGIN = {"국산": "국내산", "국내산": "국내산", "일산": "일본산", "일본산": "일본산", "중국산": "중국산",
+                 "노르웨이": "노르웨이산"}
+# 국내 산지 이름이 붙으면 구역 제목이 없어도 국내산으로 본다
+DOMESTIC_PLACES = {"제주", "완도", "통영", "거제", "여수", "남해", "동해", "서해", "포항", "태안", "강원", "부산",
+                   "목포"}
+# 시세표 머리의 열 이름 줄('(원산지. 무게. kg단가)')
+COLUMN_HEAD = re.compile(r"원산지.*(?:무게|단가)|품목.*단가")
+# 구역 아래 '없음', '아 ~~없다' 같은 줄은 버린다
+NOTHING = re.compile(r"^\W*(?:\S{0,3}\s*)?[~\s]*없(?:음|다|어요|습니다)\W*$")
+# 품목 이름 뒤 '1번', '2번' 같은 번호는 세부로 옮긴다
+NUMBERED = re.compile(r"\s*(\d+\s*번)$")
+# 크기 뒤에 붙는 '(마리)'는 반 마리가 안 된다는 뜻이다
+WHOLE_ONLY = re.compile(r"^(?:한\s*)?마리$")
 PAREN = re.compile(r"\(([^()]*)\)")
 
 
@@ -83,6 +108,24 @@ def to_kg(value, unit):
     return float(value) / 1000 if (unit or "kg").lower() == "g" else float(value)
 
 
+def split_prefixes(name):
+    """'양식제주광어' → ('광어', ['양식', '제주'], None), '일산방어' → ('방어', [], '일본산')."""
+    words, origin = [], None
+    changed = True
+    while changed:
+        changed = False
+        for word in NAME_PREFIXES:
+            rest = name[len(word):].lstrip()
+            if name.startswith(word) and len(rest) >= 1 and rest != name:
+                if word in PREFIX_ORIGIN:
+                    origin = PREFIX_ORIGIN[word]
+                else:
+                    words.append(word)
+                name, changed = rest, True
+                break
+    return name, words, origin
+
+
 def origin_group(line):
     for word, group in ORIGIN_GROUPS:
         if word in line:
@@ -101,24 +144,47 @@ def official_species(name):
 def parse_item(line):
     """'방어 (축양) kg 2.3 만원 (8.0-10.0kg)(반/반)' → 품목 하나. 가격이 없으면 None."""
     m = PRICE.search(line)
-    if not m:
-        return None
-    price = won(m.group("a"), m.group("au")) if m.group("a") else won(m.group("b"), m.group("bu"))
+    if m:
+        if m.group("a"):
+            price = won(m.group("a"), m.group("au"))
+        elif m.group("b"):
+            price = won(m.group("b"), m.group("bu"))
+        else:
+            price = won(m.group("c"), "원")
+    else:
+        m = DASH_PRICE.search(line)
+        if not m or not re.search(r"[가-힣]", line[: m.start()]):
+            return None
+        price = won(m.group("d"), "원")
     head, tail = line[: m.start()], line[m.end():]
-    details = [d.strip() for d in PAREN.findall(head) if d.strip()]
+    # 크기는 이름 쪽 괄호('광어(2.3k)')에 있기도 하다
+    head_sizes = [d for d in PAREN.findall(head) if SIZE.search(d)]
+    details = [d.strip() for d in PAREN.findall(head) if d.strip() and not SIZE.search(d)]
     name = re.sub(r"\s+", " ", PAREN.sub(" ", head)).strip(" -:·")
     if name and all(len(tok) == 1 for tok in name.split()):
         name = name.replace(" ", "")  # '방 어' 처럼 글자 사이를 띄운 이름
+    number = NUMBERED.search(name)
+    if number and len(name) > len(number.group(0)):
+        details.insert(0, number.group(1).replace(" ", ""))
+        name = name[: number.start()].strip()
+    name, prefixes, name_origin = split_prefixes(name)
+    details = prefixes + details
     size_lo = size_hi = None
-    for part in PAREN.findall(tail) + [tail]:
+    for part in head_sizes + PAREN.findall(tail) + [tail]:
         s = SIZE.search(part)
         if s:
             lo_unit = s.group("lu") or s.group("hu")
             size_lo = round(to_kg(s.group("lo"), lo_unit), 3)
             size_hi = round(to_kg(s.group("hi"), s.group("hu")), 3) if s.group("hi") else size_lo
             break
-    extra = [p.strip() for p in PAREN.findall(tail) if p.strip() and not SIZE.search(p) and not HALF.search(p)]
-    return {
+    parens = [p.strip() for p in PAREN.findall(tail) if p.strip()]
+    extra = [p for p in parens if not SIZE.search(p) and not HALF.search(p) and not WHOLE_ONLY.match(p)]
+    # 괄호 밖 꼬리('2마리있음. 완판', '10시전에주문주세요')는 메모로 남긴다
+    rest = re.sub(r"\s+", " ", PAREN.sub(" ", tail)).strip(" .,-:·/")
+    rest = re.sub(r"^업\s*다운\s*", "", rest)
+    if SIZE.fullmatch(rest.strip()):
+        rest = ""
+    item = {
         "name": name,
         "species": official_species(name),
         "detail": " ".join(details + extra),
@@ -127,6 +193,15 @@ def parse_item(line):
         "size_max": size_hi,
         "half": bool(HALF.search(tail) or HALF.search(head)),
     }
+    if name_origin:
+        item["origin_hint"] = name_origin
+    elif DOMESTIC_PLACES & set(prefixes):
+        item["origin_hint"] = "국내산"
+    if SOLD_OUT.search(tail):
+        item["sold_out"] = True
+    if rest:
+        item["note"] = rest
+    return item
 
 
 def parse_message(text):
@@ -139,15 +214,17 @@ def parse_message(text):
             continue
         item = parse_item(line)
         if item:
-            item["origin"] = group
+            item["origin"] = item.pop("origin_hint", None) or group
             items.append(item)
+            continue
+        if NOTHING.match(line) or COLUMN_HEAD.search(line):
             continue
         found = origin_group(line)
         if found and len(line) <= 12:  # '국내산', '일본산' 같은 짧은 구역 제목
             group = found
         elif line.startswith("(") and line.endswith(")") and items and not SHOP_NOTE.search(line):
             items[-1]["note"] = (items[-1].get("note", "") + " " + line[1:-1]).strip()  # 앞 품목의 메모
-        elif "kg" in line.lower() or "만원" in line:
+        elif re.search(r"\d", line) and ("kg" in line.lower() or "만원" in line):
             unparsed.append(line)  # 가격처럼 보이는데 못 읽은 줄
         else:
             notes.append(line.strip("()"))
@@ -177,6 +254,8 @@ def build(today=None):
         key = msg.get("hash") or (msg.get("shop"), msg.get("text"))
         if key in seen or not msg.get("text"):
             continue
+        if TEST_NAME.search(msg.get("shop", "")) or TEST_NAME.search(msg.get("room", "")):
+            continue  # 수집폰을 시험할 때 올린 메시지
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
         items, notes, bad = parse_message(msg["text"])

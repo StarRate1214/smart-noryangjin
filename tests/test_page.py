@@ -79,9 +79,12 @@ def site(request, tmp_path, frozen_today):
     # 알림 설정은 저장소의 실제 alerts.json 대신 기본 설정으로 연다(테스트가 사용자 규칙에 흔들리지 않게)
     alert_info = {"config": json.loads(json.dumps(alerts.DEFAULT_CONFIG)), "fired": [], "date": None, "error": "",
                   "watch": [[alerts.watch_id(s, k), s, k] for s, k in alerts.WATCH_LIST]}
+    year_ago = pipeline.year_ago_volumes(rows) if request.param == "real" else None
     html = pipeline.render_page(rows, request.param, build_reference(request.param, rows), alert_info,
-                                build_season(request.param), build_weekday(request.param))
+                                build_season(request.param), build_weekday(request.param), year_ago)
     (tmp_path / "index.html").write_text(html, encoding="utf-8")
+    history = pipeline.summarize(pipeline.all_rows() if request.param == "real" else rows)
+    (tmp_path / "history.json").write_text(json.dumps(history, ensure_ascii=False), encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -189,11 +192,13 @@ def test_origin_filter_updates_title(page):
     assert page.locator("#plot .main-svg").count() > 0
 
 
-def test_no_horizontal_scroll_on_phone(page):
-    page.set_viewport_size({"width": 390, "height": 844})
-    for tab in ("#tab-week", "#tab-price"):
+# 휴대폰(390), 갤럭시 Z 폴드7 접은 화면(412)과 펼친 화면(1968x2184 화소: 배율 2.625면 750x832, 2면 984x1092)
+@pytest.mark.parametrize("width,height", [(390, 844), (412, 960), (750, 832), (984, 1092)])
+def test_no_horizontal_scroll_on_phone(page, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    for tab in ("#tab-week", "#tab-today", "#tab-price", "#tab-season", "#tab-calc", "#tab-alert"):
         page.click(tab)
-        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
 
 
 def trace_field(page, field):
@@ -447,14 +452,14 @@ def test_band_never_drops_below_low_line(page, site):
 def test_reference_lines_are_drawn_and_toggle(page, site):
     page.click("#tab-price")
     shown = trace_visibility(page)
-    assert shown["작년 같은 시기 평균가"] is True and shown["직전 3개월 평균가"] is True
+    assert shown["작년 같은 주 평균가"] is True and shown["직전 3개월 평균가"] is True
     ys = trace_field(page, "y")
     m3 = {v for v in ys["직전 3개월 평균가"] if v is not None}
     assert len(m3) <= 1  # 직전 3개월 평균은 수평선이다
     if site["kind"] == "sample":
-        assert m3 and any(v is not None for v in ys["작년 같은 시기 평균가"])
+        assert m3 and any(v is not None for v in ys["작년 같은 주 평균가"])
     page.uncheck('#series input[data-series="yoy"]')
-    assert trace_visibility(page)["작년 같은 시기 평균가"] is False
+    assert trace_visibility(page)["작년 같은 주 평균가"] is False
 
 
 def test_level_card_compares_with_last_year_and_recent_months(page, site):
@@ -834,3 +839,101 @@ def test_level_cards_compare_average_and_high(page, site):
         assert "작년" in text and "직전 3개월 대비" in text and re.search(r"[+−±]\d+%", text)
         assert page.locator(gauge_id).is_visible()
     assert "고가 평균" in page.inner_text("#levelHighDetail")
+
+
+def test_week_table_shows_one_day_on_phone(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("document.querySelectorAll('#weekTable thead th').length === 5")
+    heads = page.locator("#weekTable thead th").all_inner_texts()
+    assert heads[0] == "어종" and heads[-3:] == ["합계", "전주", "작년"]
+    chips = page.locator("#weekDays .chip")
+    assert chips.count() >= 2 and page.is_visible("#weekDays")
+    chips.first.click()  # 첫 거래일(보통 월요일)
+    assert page.locator("#weekTable thead th").nth(1).inner_text().endswith("(월)") or chips.count() < 7
+    page.locator("#weekDays .chip", has_text="전체").click()
+    assert page.locator("#weekTable thead th").count() == chips.count() - 1 + 4
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    # 넓은 화면으로 돌아가면 모든 요일이 다시 나온다
+    page.set_viewport_size({"width": 1100, "height": 900})
+    page.wait_for_function("!document.getElementById('weekTable').classList.contains('compact')")
+    assert not page.is_visible("#weekDays")
+
+
+def test_price_chart_long_and_custom_ranges(page, site):
+    page.click("#tab-price")
+    short = page.evaluate("document.getElementById('plot').data[0].x.length")
+    page.locator("#ranges .chip", has_text="전체").click()
+    if site["kind"] == "sample":
+        # 샘플은 원본이 30일뿐이라 긴 기간도 원본으로 그린다
+        assert "하루 합계" not in page.inner_text("#chartSub") and page.is_visible("#origins")
+        return
+    page.wait_for_function("document.getElementById('chartSub').textContent.includes('하루 합계')")
+    page.wait_for_function("historyState === 'ready'")
+    assert not page.is_visible("#origins") and page.is_visible("#rangeNote")
+    longer = page.evaluate("document.getElementById('plot').data[0].x.length")
+    assert longer > short
+    page.locator("#ranges .chip", has_text="직접 설정").click()
+    first = page.evaluate("HISTORY.dates[0]")
+    page.fill("#rangeFrom", first)
+    page.dispatch_event("#rangeFrom", "change")
+    assert page.inner_text("#chartSub").startswith(first[2:].replace("-", "."))
+    page.reload()
+    page.click("#tab-price")
+    assert page.locator("#ranges .chip[aria-pressed=true]").inner_text() == "직접 설정"  # 기간 선택은 저장된다
+    page.locator("#ranges .chip", has_text="2주").click()
+    assert page.is_visible("#origins") and not page.is_visible("#rangeNote")
+
+
+def test_today_tab_ranks_cheap_species_and_opens_chart(page):
+    page.click("#tab-today")
+    assert page.is_visible("#view-today")
+    assert "추천" in page.inner_text("#todayTitle")
+    assert "직전 12거래일" in page.inner_text("#todayHint")
+    cards = page.locator("#todayGood li[data-species]")
+    for i in range(cards.count()):
+        assert "비쌈" not in cards.nth(i).inner_text()
+    dear = page.locator("#todayDear li[data-species]")
+    for i in range(dear.count()):
+        assert "비쌈" in dear.nth(i).inner_text()
+    before = page.inner_text("#todayDate")
+    page.click("#todayPrev")
+    assert page.inner_text("#todayDate") != before
+    page.locator("#todayStates .chip", has_text="선어").click()
+    assert "선어" in page.inner_text("#todayTitle")
+    target = page.locator("#todayGood li[data-species], #todayDear li[data-species]").first
+    if target.count():
+        species = target.get_attribute("data-species")
+        target.click()
+        assert page.locator("#tab-price").get_attribute("aria-selected") == "true"
+        assert page.evaluate("view.species") == species
+
+
+def test_week_table_year_ago_column(page, site):
+    heads = page.locator("#weekTable thead th").all_inner_texts()
+    assert heads[-1] == "작년 같은 주"
+    foot = page.locator("#weekTable tfoot td").all_inner_texts()
+    if site["kind"] == "sample":
+        assert foot[-1] == "—"  # 샘플에는 작년 자료가 없다
+        return
+    # 이번 주 거래일을 364일 앞당긴 날들의 표 어종 경락량 합계와 같다
+    every = [dict(zip(pipeline.ROW_FIELDS, r)) for r in site["rows"]]
+    days = sorted({r["date"] for r in every})
+
+    def monday(d):
+        day = datetime.date.fromisoformat(d)
+        return day - datetime.timedelta(days=day.weekday())
+
+    week_days = [d for d in days if monday(d) == monday(days[-1])]
+    ya_days = {(datetime.date.fromisoformat(d) - datetime.timedelta(days=364)).isoformat() for d in week_days}
+    ya = pipeline.year_ago_volumes(site["rows"])
+    wanted = {}
+    for _, official, kind in pipeline.TABLE_ROWS:
+        wanted.setdefault(official, set()).add(kind)
+    total = 0.0
+    for di, si, kind, state, v in ya["rows"]:
+        species = ya["species"][si]
+        if state != "활" or ya["dates"][di] not in ya_days or species not in wanted:
+            continue
+        kinds = wanted[species]
+        total += v * (("" in kinds) + (kind in kinds and kind != ""))
+    assert number(foot[-1]) == pytest.approx(total, abs=2.0)

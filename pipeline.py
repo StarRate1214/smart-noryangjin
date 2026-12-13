@@ -49,6 +49,8 @@ COMPLETE_HOUR = 5
 DEBUG_DIR = ROOT / "debug"
 TEMPLATE_FILE = ROOT / "templates" / "dashboard.html"
 OUTPUT_FILE = ROOT / "index.html"
+# 쌓인 원본 전체의 어종|상태별 일별 요약. 시세 차트에서 30일보다 긴 기간을 고르면 페이지가 불러온다
+HISTORY_FILE = ROOT / "history.json"
 
 # 시장 표기(왼쪽)와 다른 이름(오른쪽). 화면과 알림에는 '통상명(표준명)' 한 가지 꼴로 보인다(예: 우럭(조피볼락),
 # 광어(넙치)). 시장 표기가 통상명이면 그대로 앞에, 표준명이면(STANDARD_NAMES) 흔히 부르는 이름을 앞에 둔다.
@@ -572,7 +574,37 @@ def alert_info(source):
             "date": fired[0]["date"] if fired else alerts.latest_date(), "watch": watch}
 
 
-def render_page(rows, source, reference=None, alert_info=None, season=None, weekday=None):
+# 주간 표의 '작년 같은 주': 52주(364일) 앞의 같은 요일. 요일이 맞아 토요일 장과 토요일 장을 견줄 수 있다
+YEAR_AGO_DAYS = 364
+
+
+def year_ago_volumes(rows):
+    """페이지에 든 원본 기간을 52주 앞당긴 날들의 어종·구분·상태별 경락량.
+    결과: {"from", "to", "dates": [...], "species": [...], "rows": [[날짜 번호, 어종 번호, 구분, 상태, 경락량], ...]}"""
+    empty = {"from": None, "to": None, "dates": [], "species": [], "rows": []}
+    if not rows:
+        return empty
+    first = datetime.date.fromisoformat(min(r[0] for r in rows))
+    latest = datetime.date.fromisoformat(max(r[0] for r in rows))
+    # 가장 앞 주의 월요일까지 덮도록 6일을 더 앞에서 시작한다
+    start = (first - datetime.timedelta(days=YEAR_AGO_DAYS + 6)).isoformat()
+    end = (latest - datetime.timedelta(days=YEAR_AGO_DAYS)).isoformat()
+    volume = {}
+    for path in sorted(DAILY_DIR.glob("*.csv")):
+        if start <= path.stem <= end:
+            for r in table_rows(path.stem, pd.read_csv(path)):
+                key = (r[0], r[1], r[2], r[3])
+                volume[key] = volume.get(key, 0.0) + (r[7] or 0) * (r[8] or 1)
+    if not volume:
+        return empty
+    dates = sorted({k[0] for k in volume})
+    species = sorted({k[1] for k in volume})
+    di, si = {d: i for i, d in enumerate(dates)}, {s: i for i, s in enumerate(species)}
+    out = [[di[d], si[s], kind, state, round(v)] for (d, s, kind, state), v in sorted(volume.items()) if v >= 0.5]
+    return {"from": start, "to": end, "dates": dates, "species": species, "rows": out}
+
+
+def render_page(rows, source, reference=None, alert_info=None, season=None, weekday=None, year_ago=None):
     payload = {
         "fields": ROW_FIELDS,
         "rows": rows,
@@ -588,6 +620,7 @@ def render_page(rows, source, reference=None, alert_info=None, season=None, week
         "refMonths": REF_MONTHS,
         "season": season or {"from": None, "to": None, "items": {}, "picks": {}},
         "seasonVolume": SEASON_VOLUME,
+        "yearAgo": year_ago or {"from": None, "to": None, "dates": [], "species": [], "rows": []},
         "weekday": weekday or {"from": None, "to": None, "window": WEEKDAY_WINDOW, "items": {}, "market": {}},
         # 알림 설정 탭: 저장된 규칙, 최근 거래일에 걸린 알림, 규칙을 저장할 저장소
         "alerts": alert_info or {"config": {"auto": {"enabled": True}, "rules": []},
@@ -618,8 +651,11 @@ def main():
         history = summarize(all_rows())
         season, weekday = season_stats(history), weekday_stats(history)
     else:
+        history = summarize(rows)
         season, weekday = sample_season(), sample_weekday()
-    page = render_page(rows, source, reference, alert_info(source), season, weekday)
+    HISTORY_FILE.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    year_ago = year_ago_volumes(rows) if source == "live" else None
+    page = render_page(rows, source, reference, alert_info(source), season, weekday, year_ago)
     OUTPUT_FILE.write_text(page, encoding="utf-8")
     print(f"완료: {OUTPUT_FILE.relative_to(ROOT)} 생성 ({len(rows)}행, {len({r[1] for r in rows})}종, 소스={source})")
 

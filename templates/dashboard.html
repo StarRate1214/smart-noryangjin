@@ -55,7 +55,15 @@
   .step:disabled { opacity: .35; cursor: default; }
   .unit { color: var(--muted); font-size: .82rem; }
   .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--line); }
-  table { width: 100%; border-collapse: collapse; min-width: 720px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table.wide { min-width: 640px; }
+  /* 좁은 화면의 주간 표: 어종 열을 왼쪽에 고정하고 글자·여백을 줄인다 */
+  #weekTable th:first-child, #weekTable td:first-child { position: sticky; left: 0; z-index: 1; }
+  #weekTable.compact th, #weekTable.compact td { padding: 6px 5px; font-size: .8rem; }
+  #weekTable.compact thead th { white-space: pre-line; line-height: 1.25; }
+  #weekTable.compact td:first-child, #weekTable.compact th:first-child { white-space: normal; min-width: 5.5em; max-width: 8em; padding-left: 8px; }
+  #weekTable.compact .tag { margin-left: 0; }
+  #weekTable.compact .delta { min-width: 0; padding: 2px 6px; }
   th, td { padding: 8px 12px; text-align: right; white-space: nowrap; font-size: .9rem; }
   thead th { background: var(--navy); color: #fff; font-weight: 600; }
   thead th.sum { color: var(--mint); }
@@ -65,6 +73,7 @@
   tbody tr { cursor: pointer; }
   tbody tr:hover td { background: #eef5f4; }
   td.zero { color: #b8b3a6; }
+  td.ya { color: #868E96; }
   td.sum { color: var(--navy); font-weight: 700; }
   tfoot td { background: var(--navy); color: #fff; font-weight: 700; }
   .tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 6px; font-size: .74rem;
@@ -156,6 +165,9 @@
   .chart-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
   .chart-head h2 { text-align: left; }
   #plot { width: 100%; height: 520px; }
+  .range-box { flex: 1; min-width: 0; }
+  .range-custom { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .range-custom input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
   .zoom-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 2px; }
   .zoom-bar button { border: 1px solid var(--sky); background: #fff; color: var(--navy); border-radius: 8px;
                      min-width: 36px; height: 32px; padding: 0 10px; font: inherit; font-size: .85rem; cursor: pointer; }
@@ -262,6 +274,8 @@
   .tag.cheap { background: #e7f5ff; color: #1c7ed6; }
   .tag.dear { background: #fff0f0; color: #c92a2a; }
   .tag.even { background: var(--cream); color: var(--muted); }
+  .sub-head { font-size: 1rem; color: var(--navy); margin: 16px 0 0; }
+  .season-list .tag.season { background: #fff4e6; color: #d9480f; }
   .season-empty { color: var(--muted); font-size: .9rem; padding: 8px 0; }
   .season-calendar { min-width: 640px; }
   .season-calendar th, .season-calendar td { text-align: center; padding: 6px 4px; font-size: .8rem; }
@@ -303,6 +317,7 @@
     </div>
     <nav role="tablist">
       <button type="button" role="tab" id="tab-week" aria-selected="true" data-view="week">주간 경락량</button>
+      <button type="button" role="tab" id="tab-today" aria-selected="false" data-view="today">오늘 추천</button>
       <button type="button" role="tab" id="tab-price" aria-selected="false" data-view="price">어종별 시세</button>
       <button type="button" role="tab" id="tab-season" aria-selected="false" data-view="season">제철 추천</button>
       <button type="button" role="tab" id="tab-calc" aria-selected="false" data-view="calc">계산기</button>
@@ -326,6 +341,7 @@
       </div>
       <div class="week-tools">
         <div class="tool"><span>상태</span><div class="chips" id="weekStates"></div></div>
+        <div class="tool" hidden><span>요일</span><div class="chips" id="weekDays"></div></div>
         <label class="tool"><span>표시 어종</span>
           <select id="weekMode">
             <option value="base">기본 표</option>
@@ -343,9 +359,26 @@
       </div>
       <div class="table-wrap"><table id="weekTable"></table></div>
       <p class="foot">경락량은 공식 홈페이지 어종별 경락시세의 활어 낙찰 수량(포장 단위는 중량으로 환산)을 합한 값이라, 시장이 발표하는 입하량과는 조금 다릅니다.
-        한 주는 경매가 열리는 월~토입니다. 비교 기준은 전주 합계이고, 이번 주가 덜 끝났으면 전주도 같은 요일까지만 더합니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
+        한 주는 경매가 열리는 월~토입니다. '작년 같은 주'는 52주 전 같은 요일들의 합계입니다(자료가 없는 주는 —). 비교 기준은 전주 합계이고, 이번 주가 덜 끝났으면 전주도 같은 요일까지만 더합니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
         '표시 어종'에서 경락량 상위 30·50종이나 전체 어종을 볼 수 있고, '어종 추가'로 원하는 어종 행을 붙일 수 있습니다(×로 삭제, 이 브라우저에 저장).
         행을 누르면 그 어종의 시세 차트로 이동합니다.</p>
+    </div>
+  </section>
+
+  <section id="view-today" role="tabpanel" aria-labelledby="tab-today" hidden>
+    <div class="panel">
+      <div class="week-head">
+        <h2 id="todayTitle">오늘 추천</h2>
+        <button type="button" class="step" id="todayPrev" aria-label="이전 거래일">‹</button>
+        <span class="pill now" id="todayDate"></span>
+        <button type="button" class="step" id="todayNext" aria-label="다음 거래일">›</button>
+      </div>
+      <div class="group"><span class="group-label">상태</span><div class="chips" id="todayStates"></div></div>
+      <h3 class="sub-head">사기 좋은 어종</h3>
+      <ol class="season-list" id="todayGood"></ol>
+      <h3 class="sub-head">평소보다 비싸진 어종</h3>
+      <ol class="season-list" id="todayDear"></ol>
+      <p class="hint" id="todayHint"></p>
     </div>
   </section>
 
@@ -360,11 +393,19 @@
       <div class="group"><span class="group-label">상태</span><div class="chips" id="states"></div></div>
       <div class="group"><span class="group-label">산지</span><div class="chips" id="origins"></div></div>
       <div class="group"><span class="group-label">규격</span><div class="chips" id="sizes"></div></div>
-      <div class="group"><span class="group-label">기간</span><div class="chips" id="ranges"></div></div>
+      <div class="group"><span class="group-label">기간</span>
+        <div class="range-box">
+          <div class="chips" id="ranges"></div>
+          <div class="range-custom" id="rangeCustom" hidden>
+            <input type="date" id="rangeFrom" aria-label="시작일"> ~ <input type="date" id="rangeTo" aria-label="종료일">
+          </div>
+          <p class="hint" id="rangeNote" hidden></p>
+        </div>
+      </div>
       <div class="group"><span class="group-label">표시</span><div class="chips" id="series"></div></div>
       <p class="hint">★를 누르면 즐겨찾는 어종이 맨 앞에 옵니다(이 브라우저에만 저장). 산지·규격 칩은 한 번 누르면 포함, 한 번 더 누르면 제외(취소선), 세 번째에 해제됩니다. 숫자는 최근 거래 건수입니다. 가격은 kg 단위 거래 기준이고, 평균가는 거래 수량으로 가중한 값입니다. '표시'의 선택박스로 그래프 항목을 켜고 끌 수 있습니다.
         가성비 구간은 평균가(수량 가중)에서 고가까지의 60~80% 지점입니다. 너무 싼 물건은 원물 상태가 나쁘므로 평균가보다 위, 고가 가까이에 두며, 저가선 아래로는 내려가지 않습니다.
-        '작년 같은 시기'는 1년 전 같은 날짜(없으면 앞뒤 3일 안의 가장 가까운 거래일)의 평균가이고, '직전 3개월 평균'은 최근 거래일 앞 3개월의 수량 가중 평균가입니다.
+        '작년 같은 주'는 52주 전 같은 요일(없으면 앞뒤 3일 안의 가장 가까운 거래일)의 평균가이고, '직전 3개월 평균'은 최근 거래일 앞 3개월의 수량 가중 평균가입니다.
         두 비교선과 '가격 수준' 카드(평균가·고가)는 어종과 상태(활어·선어)만 맞춰 계산하며, 산지·규격 필터는 적용하지 않습니다.
         그래프는 위의 버튼이나 (PC에서) 가로로 드래그해 확대하고, 더블클릭하면 전체 보기로 돌아갑니다.</p>
     </div>
@@ -524,7 +565,9 @@ const ALL = DATA.rows.map((r) => Object.fromEntries(DATA.fields.map((f, i) => [f
 ALL.forEach((r) => { r.volume = (r.qty || 0) * (r.weight || 1); });
 const PRICED = (r) => (r.pack || "").toLowerCase() === "kg" && r.high > 0;
 const STATES = [["활", "활어"], ["선", "선어"], ["", "전체"]];
-const RANGES = [[14, "2주"], [DATA.window, `${DATA.window}일`]];
+// 시세 차트 기간. 30일(DATA.window)까지는 페이지에 든 원본 행으로 그리고(산지·규격 필터 가능),
+// 그보다 긴 기간은 history.json(쌓인 원본 전체의 어종|상태별 일별 요약)을 불러와 하루 합계로 그린다
+const RANGES = [[14, "2주"], [DATA.window, `${DATA.window}일`], [92, "3개월"], ["all", "전체"], ["custom", "직접 설정"]];
 const PALETTE = { navy: "#3368A0", sky: "#66A3BF", mint: "#C8DFDB", cream: "#F2EFE7" };
 // 가격선은 국내 주식 차트 관례를 따른다: 고가 빨강, 저가 파랑, 평균가(이동평균선) 주황, 밴드(볼린저 밴드) 보라
 const STOCK = { high: "#E03131", low: "#1C7ED6", avg: "#F08C00", band: "#7048E8", bandFill: "rgba(112, 72, 232, 0.12)" };
@@ -536,7 +579,7 @@ const SERIES = [
   ["avg", "평균가", "border-color:#F08C00"],
   ["low", "저가", "border-color:#1C7ED6"],
   ["band", "가성비 구간", "background:rgba(112,72,232,.25);border:1px dashed #7048E8", "box"],
-  ["yoy", "작년 같은 시기", "border-color:#868E96;border-top-style:dashed"],
+  ["yoy", "작년 같은 주", "border-color:#868E96;border-top-style:dashed"],
   ["m3", "직전 3개월 평균", "border-color:#2B8A3E;border-top-style:dashed"],
   ["volume", "경락량", "background:#66A3BF", "box"],
 ];
@@ -566,11 +609,7 @@ const el = (tag, attrs = {}, text) => {
 /* ------------------------------------------------------------------ 탭 */
 function showView(name) {
   document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === name));
-  document.getElementById("view-week").hidden = name !== "week";
-  document.getElementById("view-price").hidden = name !== "price";
-  document.getElementById("view-season").hidden = name !== "season";
-  document.getElementById("view-calc").hidden = name !== "calc";
-  document.getElementById("view-alert").hidden = name !== "alert";
+  document.querySelectorAll("main > section[role=tabpanel]").forEach((sec) => { sec.hidden = sec.id !== `view-${name}`; });
   save("nr.view", name);
   if (name === "price") updatePrice();
 }
@@ -586,7 +625,20 @@ const week = {
   state: ["활", "선", ""].includes(load("nr.weekState", "활")) ? load("nr.weekState", "활") : "활",
   mode: load("nr.weekMode", "base"),
   extra: load("nr.weekExtra", []).filter((s) => DATA.species.includes(s)),
+  day: load("nr.weekDay", "auto"),  // 좁은 화면에서 보일 요일 열: "auto"(마지막 거래일) | "all" | 날짜 순번(0=월)
 };
+// 표가 화면 폭에 다 들어가지 않으면(넘치면) 요일 열을 하나만 보이고 요일 칩으로 고르게 한다
+// 넘치면 요일 열 수를 하나씩 줄여(고른 요일에서 끝나게) 들어가는 만큼만 보인다
+function renderWeek() {
+  const wrap = document.getElementById("weekTable").parentElement;
+  const overflows = () => wrap.clientWidth && wrap.scrollWidth > wrap.clientWidth + 1;
+  drawWeek(0);
+  if (!overflows()) return;
+  for (let k = block(weekEnd).length - 1; k >= 1; k--) {
+    drawWeek(k);
+    if (week.day === "all" || !overflows()) return;
+  }
+}
 const WEEK_MODES = { base: 0, top30: 30, top50: 50, all: Infinity };
 if (!(week.mode in WEEK_MODES)) week.mode = "base";
 // 영업일은 상태와 관계없이 거래가 있었던 날로 정한다
@@ -601,6 +653,24 @@ function buildVolumeIndex() {
   });
 }
 buildVolumeIndex();
+// 작년 같은 주(52주 전 같은 요일)의 경락량. 데이터: pipeline.year_ago_volumes
+const YA = DATA.yearAgo || { from: null, to: null, dates: [], species: [], rows: [] };
+let yaIndex = new Map();
+function buildYearAgoIndex() {
+  yaIndex = new Map();
+  YA.rows.forEach(([di, si, kind, state, v]) => {
+    if (week.state && state !== week.state) return;
+    const key = `${YA.species[si]}|${kind}|${YA.dates[di]}`;
+    yaIndex.set(key, (yaIndex.get(key) || 0) + v);
+  });
+}
+buildYearAgoIndex();
+const yearAgoOf = (species, kind, date) => {
+  if (kind) return yaIndex.get(`${species}|${kind}|${date}`) || 0;
+  let sum = 0;
+  yaIndex.forEach((v, k) => { if (k.startsWith(species + "|") && k.endsWith("|" + date)) sum += v; });
+  return sum;
+};
 const volumeOf = (species, kind, date) => {
   if (kind) return volumeIndex.get(`${species}|${kind}|${date}`) || 0;
   // 구분이 없는 행은 그 어종의 모든 구분을 더한다
@@ -667,7 +737,7 @@ function renderWeekTools() {
   const states = document.getElementById("weekStates");
   states.replaceChildren();
   STATES.forEach(([value, label]) => states.append(chip(label, week.state === value, () => {
-    week.state = value; save("nr.weekState", value); buildVolumeIndex(); renderWeek();
+    week.state = value; save("nr.weekState", value); buildVolumeIndex(); buildYearAgoIndex(); renderWeek();
   })));
   document.getElementById("weekMode").value = week.mode;
   const stateLabel = STATES.find(([v]) => v === week.state)[1];
@@ -702,7 +772,8 @@ document.getElementById("weekAdd").addEventListener("keydown", (e) => { if (e.ke
 document.getElementById("weekAddList").replaceChildren(
   ...DATA.species.map((s) => el("option", { value: speciesLabel(s) })));
 
-function renderWeek() {
+function drawWeek(fit) {
+  const compact = fit > 0;
   renderWeekTools();
   const days = block(weekEnd);
   // 이번 주가 아직 덜 끝났으면 전주도 같은 요일까지만 더해 비교한다
@@ -722,18 +793,44 @@ function renderWeek() {
   document.getElementById("weekCmp").textContent =
     prev.length ? `전주 ${prev.length}거래일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
 
+  // 좁은 화면: 요일 칩으로 한 날(또는 전체)만 보이고, 어종 열은 왼쪽에 고정한다
+  const dayChips = document.getElementById("weekDays");
+  dayChips.closest(".tool").hidden = !compact;
+  const dowOf = (d) => (toDate(d).getDay() + 6) % 7;
+  let shown = days.map((d, i) => i);
+  if (compact) {
+    if (week.day !== "all") {
+      let idx = week.day === "auto" ? -1 : days.findIndex((d) => dowOf(d) === week.day);
+      if (idx < 0) idx = days.length - 1;  // 그 요일이 없는 주(휴장)는 마지막 거래일
+      const start = Math.max(0, Math.min(idx - fit + 1, days.length - fit));
+      shown = shown.slice(start, start + fit);
+    }
+    dayChips.replaceChildren(
+      ...days.map((d, i) => chip(`${WEEKDAY[toDate(d).getDay()]} ${toDate(d).getDate()}`, week.day !== "all" && shown.includes(i), () => {
+        week.day = dowOf(d); save("nr.weekDay", week.day); renderWeek();
+      })),
+      chip("전체", week.day === "all", () => { week.day = "all"; save("nr.weekDay", "all"); renderWeek(); }));
+  }
+  table.classList.toggle("compact", compact);
+  table.classList.toggle("wide", compact && shown.length > 1);
+
   const head = el("tr");
   head.append(el("th", {}, "어종"));
-  days.forEach((d) => head.append(el("th", {}, `${md(d)}(${WEEKDAY[toDate(d).getDay()]})`)));
-  head.append(el("th", { class: "sum" }, "합계"), el("th", {}, "전주 대비"));
+  shown.forEach((i) => head.append(el("th", {}, `${md(days[i])}${compact ? "\n" : ""}(${WEEKDAY[toDate(days[i]).getDay()]})`)));
+  // 작년 같은 주: 이번 주에 보이는 거래일을 52주(364일) 앞당긴 같은 요일들의 합계
+  const yaDays = days.map((d) => shiftDate(d, -364));
+  const hasYA = !!YA.from && yaDays[0] >= YA.from && yaDays[yaDays.length - 1] <= YA.to;
+  head.append(el("th", { class: "sum" }, "합계"), el("th", { title: "전주 대비" }, compact ? "전주" : "전주 대비"),
+    el("th", { title: "작년 같은 주: 52주 전 같은 요일들의 합계" }, compact ? "작년" : "작년 같은 주"));
   table.appendChild(el("thead")).append(head);
 
   const body = table.appendChild(el("tbody"));
   const colTotals = days.map(() => 0);
-  let total = 0, prevTotal = 0;
+  let total = 0, prevTotal = 0, yaTotal = 0;
+  const yaCell = (v) => el("td", { class: "ya" + (hasYA && !v ? " zero" : "") }, hasYA ? fmt(v) : "—");
   const rows = weekRows(days);
   if (!rows.length) {
-    body.append(el("tr")).append(el("td", { colspan: days.length + 3 }, "이 기간에 거래된 어종이 없습니다."));
+    body.append(el("tr")).append(el("td", { colspan: shown.length + 4 }, "이 기간에 거래된 어종이 없습니다."));
   }
   rows.forEach(([label, species, kind, removable, rank]) => {
     const tr = el("tr", { title: `${label} 시세 보기`, "data-species": species });
@@ -755,23 +852,38 @@ function renderWeek() {
     days.forEach((d, i) => {
       const v = volumeOf(species, kind, d);
       sum += v; colTotals[i] += v;
-      tr.append(el("td", v ? {} : { class: "zero" }, fmt(v)));
+      if (shown.includes(i)) tr.append(el("td", v ? {} : { class: "zero" }, fmt(v)));
     });
     const prevSum = prev.reduce((s, d) => s + volumeOf(species, kind, d), 0);
     total += sum; prevTotal += prevSum;
-    tr.append(el("td", { class: "sum" }, fmt(sum)), deltaCell(sum - prevSum, prev.length > 0));
+    const ya = yaDays.reduce((s, d) => s + yearAgoOf(species, kind, d), 0);
+    yaTotal += ya;
+    tr.append(el("td", { class: "sum" }, fmt(sum)), deltaCell(sum - prevSum, prev.length > 0), yaCell(ya));
     tr.addEventListener("click", () => openSpecies(species, kind));
     body.append(tr);
   });
 
   const foot = el("tr");
   foot.append(el("td", {}, "합계"));
-  colTotals.forEach((v) => foot.append(el("td", {}, fmt(v))));
-  foot.append(el("td", {}, fmt(total)), deltaCell(total - prevTotal, prev.length > 0));
+  shown.forEach((i) => foot.append(el("td", {}, fmt(colTotals[i]))));
+  foot.append(el("td", {}, fmt(total)), deltaCell(total - prevTotal, prev.length > 0), el("td", { class: "ya" }, hasYA ? fmt(yaTotal) : "—"));
   table.appendChild(el("tfoot")).append(foot);
 }
 
 document.getElementById("weekPrev").addEventListener("click", () => { weekEnd -= block(weekEnd).length; renderWeek(); });
+// 화면 폭이 바뀌면(휴대폰 회전, 폴더블 펼침 등) 표가 들어가는지 다시 재서 그린다
+if (window.ResizeObserver) {
+  let lastWidth = 0, pending = 0;
+  new ResizeObserver(([entry]) => {
+    const w = Math.round(entry.contentRect.width);
+    if (!w || Math.abs(w - lastWidth) < 8) return;
+    const first = !lastWidth;
+    lastWidth = w;
+    if (first) return;
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(renderWeek);
+  }).observe(document.getElementById("weekTable").parentElement);
+}
 document.getElementById("weekNext").addEventListener("click", () => {
   weekEnd = weekLastIndex(Math.min(TRADING_DAYS.length - 1, weekEnd + 1)); renderWeek();
 });
@@ -789,7 +901,9 @@ const view = {
   sizes: new Map(),
   query: "",
   showAll: false,
-  range: load("nr.range", DATA.window),
+  range: RANGES.some(([v]) => v === load("nr.range", DATA.window)) ? load("nr.range", DATA.window) : DATA.window,
+  from: load("nr.rangeFrom", null),  // 직접 설정 기간 [from, to]
+  to: load("nr.rangeTo", null),
   series: new Set(load("nr.series", SERIES.map(([key]) => key))),
   xr: null,  // 확대 중인 날짜 범위 [시작 인덱스, 끝 인덱스], null 이면 전체
 };
@@ -830,9 +944,38 @@ function openFromHash() {
 }
 window.addEventListener("hashchange", openFromHash);
 
+// 쌓인 원본 전체의 일별 요약(history.json). 긴 기간을 처음 고를 때 한 번 불러온다
+let HISTORY = null;
+let historyState = "idle";  // idle | loading | ready | failed
+function loadHistory() {
+  if (historyState !== "idle") return;
+  historyState = "loading";
+  fetch("history.json", { cache: "no-cache" })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+    .then((h) => { HISTORY = h; historyState = "ready"; })
+    .catch(() => { historyState = "failed"; })
+    .finally(() => { if (!document.getElementById("view-price").hidden) updatePrice(); });
+}
+const RAW_FROM = TRADING_DAYS[0] || LATEST;
+const summarySource = () => HISTORY || REF;
+const firstDay = () => (summarySource().dates[0] && summarySource().dates[0] < RAW_FROM ? summarySource().dates[0] : RAW_FROM);
+
+// 고른 기간 {from, to}(둘 다 포함)
+function period() {
+  if (view.range === "custom") {
+    let from = view.from || RAW_FROM, to = view.to || LATEST;
+    if (from > to) [from, to] = [to, from];
+    return { from, to };
+  }
+  if (view.range === "all") return { from: firstDay(), to: LATEST };
+  return { from: shiftDate(LATEST, -(view.range - 1)), to: LATEST };
+}
+// 기간이 페이지에 든 원본(최근 30일)보다 앞이면 일별 요약으로 그린다
+const usesSummary = () => period().from < RAW_FROM;
+
 function baseRows() {
-  const since = shiftDate(LATEST, -(view.range - 1));
-  return ALL.filter((r) => r.species === view.species && (!view.state || r.state === view.state) && r.date >= since);
+  const { from, to } = period();
+  return ALL.filter((r) => r.species === view.species && (!view.state || r.state === view.state) && r.date >= from && r.date <= to);
 }
 function shiftDate(s, n) {
   const d = toDate(s); d.setDate(d.getDate() + n);
@@ -972,6 +1115,31 @@ function renderFilters() {
   RANGES.forEach(([days, label]) => ranges.append(chip(label, view.range === days, () => {
     view.range = days; save("nr.range", days); updatePrice();
   })));
+  const custom = document.getElementById("rangeCustom");
+  custom.hidden = view.range !== "custom";
+  if (view.range === "custom") {
+    const { from, to } = period();
+    const min = firstDay();
+    [["rangeFrom", from, "from"], ["rangeTo", to, "to"]].forEach(([id, value, key]) => {
+      const input = document.getElementById(id);
+      input.min = min; input.max = LATEST; input.value = value;
+      input.onchange = () => {
+        if (!input.value) return;
+        view[key] = input.value; save(key === "from" ? "nr.rangeFrom" : "nr.rangeTo", input.value); updatePrice();
+      };
+    });
+  }
+  // 긴 기간은 하루 합계 요약이라 산지·규격으로 나눌 수 없다
+  const summary = usesSummary();
+  document.getElementById("origins").closest(".group").hidden = summary;
+  document.getElementById("sizes").closest(".group").hidden = summary;
+  const note = document.getElementById("rangeNote");
+  note.hidden = !summary;
+  if (summary) {
+    note.textContent = historyState === "loading" ? "긴 기간 자료를 불러오는 중입니다…"
+      : historyState === "failed" ? `긴 기간 자료를 불러오지 못해, 페이지에 든 최근 ${DATA.refMonths}개월 요약만 보여 줍니다.`
+      : `최근 ${DATA.window}일보다 긴 기간은 산지·규격 구분 없이 하루 합계로 보여 줍니다.`;
+  }
 }
 
 // 그날의 가성비 구간 [하단, 상단]: 평균가(수량 가중)에서 고가까지의 60~80% 지점(비율은 DATA.lower, DATA.upper).
@@ -983,7 +1151,35 @@ function zoneOf(d) {
   return { lower: avg + (high - avg) * DATA.lower, upper: avg + (high - avg) * DATA.upper };
 }
 
+// 일별 요약으로 만든 차트용 날짜 목록(산지·규격 구분 없음). 상태가 '전체'면 상태별 요약을 합친다
+function summaryDays(from, to) {
+  const src = summarySource();
+  const byDate = new Map();
+  Object.entries(src.series).forEach(([key, list]) => {
+    const [s, st] = key.split("|");
+    if (s !== view.species || (view.state && st !== view.state)) return;
+    list.forEach(([i, avg, high, low, q, vol]) => {
+      const date = src.dates[i];
+      if (date < from || date > to) return;
+      const d = byDate.get(date) || { date, volume: 0, top: null, bottom: null, avgSum: 0, avgQty: 0 };
+      d.volume += vol || 0;
+      if (high !== null && (!d.top || high > d.top.high)) d.top = { high, origin: "", size: "" };
+      if (low !== null && low > 0 && (!d.bottom || low < d.bottom.low)) d.bottom = { low, origin: "", size: "" };
+      if (avg !== null && q) { d.avgSum += avg * q; d.avgQty += q; }
+      byDate.set(date, d);
+    });
+  });
+  return [...byDate.values()]
+    .map((d) => Object.assign(d, { avg: d.avgQty ? d.avgSum / d.avgQty : null }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function dailySeries() {
+  if (usesSummary()) {
+    loadHistory();
+    const { from, to } = period();
+    return summaryDays(from, to);
+  }
   const rows = baseRows().filter((r) => passes(view.origins, r.origin) && passes(view.sizes, r.size));
   const byDate = new Map();
   rows.forEach((r) => {
@@ -1002,7 +1198,7 @@ function dailySeries() {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/* ------------------------------------------------------------------ 비교 기준(작년 같은 시기, 직전 3개월) */
+/* ------------------------------------------------------------------ 비교 기준(작년 같은 주, 직전 3개월) */
 // DATA.ref 는 '어종|상태'별 일별 요약이다: [날짜 번호, 평균가, 고가, 저가, 가중 수량, 경락량]
 const REF = DATA.ref || { dates: [], series: {} };
 
@@ -1017,12 +1213,13 @@ function addMonths(s, n) {
 // 선택한 어종·상태의 일별 요약. 상태가 '전체'면 상태별 요약을 수량 가중으로 합친다
 function refDays(species, state) {
   const byDate = new Map();
-  Object.entries(REF.series).forEach(([key, list]) => {
+  const src = summarySource();  // history.json 을 불러왔으면 그쪽(REF 를 모두 담는다)
+  Object.entries(src.series).forEach(([key, list]) => {
     const [s, st] = key.split("|");
     if (s !== species || (state && st !== state)) return;
     list.forEach(([i, avg, high, , q]) => {
       if ((avg === null || !q) && high === null) return;
-      const date = REF.dates[i];
+      const date = src.dates[i];
       const d = byDate.get(date) || { date, pq: 0, q: 0, high: null };
       if (avg !== null && q) { d.pq += avg * q; d.q += q; }
       if (high !== null) d.high = d.high === null ? high : Math.max(d.high, high);  // 고가는 상태를 합쳐도 최댓값
@@ -1058,7 +1255,7 @@ function referenceStats(metric = "avg") {
 function yearAgoSeries(chartDays, refs) {
   const byDate = new Map(refs.map((d) => [d.date, d]));
   return chartDays.map((d) => {
-    const base = addMonths(d.date, -12);
+    const base = shiftDate(d.date, -364);  // 52주 전 같은 요일
     for (const n of [0, -1, 1, -2, 2, -3, 3]) {
       const hit = byDate.get(shiftDate(base, n));
       if (hit) return hit;
@@ -1120,7 +1317,9 @@ function renderChart(days) {
 
   const on = (key) => view.series.has(key);
   // 가로축과 호버에 요일을 함께 적는다(예: 12/3(목))
-  const x = days.map((d) => `${md(d.date)}(${WEEKDAY[toDate(d.date).getDay()]})`);
+  // 해가 바뀌는 기간은 같은 월/일이 두 번 나오므로 연도(두 자리)를 붙인다
+  const multiYear = days[0].date.slice(0, 4) !== days[days.length - 1].date.slice(0, 4);
+  const x = days.map((d) => `${multiYear ? d.date.slice(2, 4) + "/" : ""}${md(d.date)}(${WEEKDAY[toDate(d.date).getDay()]})`);
   const high = days.map((d) => (d.top ? d.top.high : null));
   const low = days.map((d) => (d.bottom ? d.bottom.low : null));
   const avg = days.map((d) => (d.avg === null ? null : Math.round(d.avg)));
@@ -1168,10 +1367,10 @@ function renderChart(days) {
       hovertemplate: "평균가 %{y:,.0f}원 (수량 가중)<extra></extra>" }),
     line("low", "저가", low, { color: STOCK.low, width: 2 }, {
       customdata: days.map((d) => where(d.bottom)), hovertemplate: "저가 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
-    line("yoy", "작년 같은 시기 평균가", yoy, { color: REF_COLOR.yoy, width: 2, dash: "dash" }, {
+    line("yoy", "작년 같은 주 평균가", yoy, { color: REF_COLOR.yoy, width: 2, dash: "dash" }, {
       marker: { size: 5, color: REF_COLOR.yoy },
       customdata: ago.map((r) => (r ? r.date.replaceAll("-", ".") : "")),
-      hovertemplate: "작년 같은 시기 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
+      hovertemplate: "작년 같은 주 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
     { x, y: m3, yaxis: "y", mode: "lines", visible: on("m3"), name: `직전 ${DATA.refMonths}개월 평균가`,
       line: { color: REF_COLOR.m3, width: 2, dash: "dashdot" },
       hovertemplate: `직전 ${DATA.refMonths}개월 평균 %{y:,.0f}원<extra></extra>` },
@@ -1331,7 +1530,9 @@ function updatePrice() {
   const stateLabel = STATES.find(([v]) => v === view.state)[1];
   document.getElementById("chartTitle").textContent =
     `${latest.getFullYear()}년 ${latest.getMonth() + 1}월 ${where}${speciesLabel(view.species)} 시세${without}`;
-  document.getElementById("chartSub").textContent = `${stateLabel} · 낙찰 고가·평균가·저가(원/kg)와 경락량(kg)`;
+  const span = days.length ? `${days[0].date.slice(2).replace(/-/g, ".")}~${days[days.length - 1].date.slice(2).replace(/-/g, ".")} · ` : "";
+  document.getElementById("chartSub").textContent =
+    `${span}${stateLabel} · 낙찰 고가·평균가·저가(원/kg)와 경락량(kg)${usesSummary() ? " · 하루 합계" : ""}`;
   renderCards(days);
   LEVEL_CARDS.forEach(renderLevel);
   view.xr = null;  // 어종·필터·기간이 바뀌면 전체 보기로 돌아간다
@@ -1400,7 +1601,7 @@ function renderWeekday() {
 // 여기서는 규칙을 편집해 그 파일로 저장한다. 판정 규칙은 alerts.py 의 validate, describe_rule 과 같다.
 const METRIC_NAMES = { avg: "평균가", high: "고가", low: "저가", volume: "입하량" };
 // 자동 감시 기본값과 빠른 설정. alerts.py 의 AUTO_DEFAULT 와 같다
-const AUTO_DEFAULT = { enabled: true, mode: "both", window: 10, off: [], extra: [],
+const AUTO_DEFAULT = { enabled: true, mode: "both", window: 12, off: [], extra: [],
                        volume: { ratio: 1.5, min_kg: 300, strength: 1 }, price: { direction: "down", pct: 10, strength: 1 } };
 const AUTO_PRESETS = {
   many: ["알림 많이", { volume: { ratio: 1.3, min_kg: 200, strength: 0 }, price: { pct: 8, strength: 0 } }],
@@ -2345,8 +2546,103 @@ document.getElementById("footer").innerHTML =
 renderWeek();
 renderAlerts();
 renderSeason();
+
+/* ------------------------------------------------------------------ 오늘 추천 */
+// 그날 평균가와 입하량을 직전 TODAY_BASE 거래일(2주)의 중앙값과 비교한다. 요일별 시세 차이(DATA.weekday.market)를
+// 덜어 내 '토요일이라 비싼' 몫은 빼고, 값이 내렸을수록·물량이 많을수록·제철일수록 앞에 둔다.
+// 자료는 페이지에 든 최근 3개월 요약(DATA.ref)을 쓴다.
+const TODAY_BASE = 12;
+const TODAY_MIN_BASE = 6;   // 비교할 과거 거래일이 이보다 적으면 뺀다
+const TODAY_MIN_KG = 50;    // 그날 입하량이 이보다 적으면 표본이 작아 뺀다
+const TODAY_TOP = 10;
+const TODAY_DEAR_TOP = 5;
+const today = { state: ["활", "선"].includes(load("nr.todayState", "활")) ? load("nr.todayState", "활") : "활", date: null };
+// 페이지에 든 요약에는 작년 같은 달도 있으므로 최근 3개월만 고를 수 있게 한다
+const TODAY_DATES = REF.dates.filter((d) => d >= shiftDate(LATEST, -92) && d <= LATEST);
+const median = (xs) => {
+  const a = [...xs].sort((x, y) => x - y), n = a.length;
+  return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null;
+};
+const genericName = (s) => s.includes("잡어") || s.includes("기타") || s === "돔" || s === "통치";
+
+function todayStats(state, date) {
+  const idx = REF.dates.indexOf(date);
+  const month = toDate(date).getMonth() + 1;
+  const inSeason = new Set(((SEASON.picks[state] || {})[String(month)]) || []);
+  const dow = (toDate(date).getDay() + 6) % 7;
+  const market = ((WEEK.market || {})[state] || [])[0];
+  const weekdayPct = dow < 6 && market && market[dow] !== undefined ? market[dow] / 100 : 0;
+  const items = [];
+  Object.entries(REF.series).forEach(([key, list]) => {
+    const [species, st] = key.split("|");
+    if (st !== state || genericName(species)) return;
+    const t = list.find((e) => e[0] === idx);
+    if (!t || !t[1] || (t[5] || 0) < TODAY_MIN_KG) return;
+    const past = list.filter((e) => e[0] < idx && e[1]).slice(-TODAY_BASE);
+    if (past.length < TODAY_MIN_BASE) return;
+    const baseAvg = median(past.map((e) => e[1]));
+    const baseVol = median(past.map((e) => e[5] || 0));
+    const pct = (t[1] / baseAvg) / (1 + weekdayPct) - 1;  // 요일 효과를 덜어 낸 가격 변화
+    const volRatio = baseVol ? t[5] / baseVol : 1;
+    const season = inSeason.has(species);
+    const score = -pct + 0.15 * Math.log2(Math.max(volRatio, 0.25)) + (season ? 0.05 : 0);
+    items.push({ species, avg: t[1], baseAvg, pct, vol: t[5], baseVol, volRatio, season, score });
+  });
+  return { items, weekdayPct };
+}
+
+function todayCard(it, rank, state) {
+  const li = el("li", { tabindex: "0", "data-species": it.species, title: `${speciesLabel(it.species)} 시세 보기` });
+  const tags = el("div", {});
+  tags.append(priceTag(1 + it.pct));
+  if (it.volRatio >= 1.3) tags.append(el("span", { class: "tag vol" }, `입하량 평소의 ${it.volRatio.toFixed(1)}배`));
+  if (it.season) tags.append(el("span", { class: "tag season" }, "제철"));
+  const facts = el("div", { class: "facts" },
+    `평균가 ${fmt(it.avg)}원/kg (평소 ${fmt(it.baseAvg)}원) · 입하량 ${fmt(it.vol)}kg (평소 ${fmt(it.baseVol)}kg)`);
+  li.append(el("span", { class: "rank" }, String(rank)), el("span", { class: "name" }, speciesLabel(it.species)), tags, facts);
+  const open = () => openSpecies(it.species, "", state);
+  li.addEventListener("click", open);
+  li.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  return li;
+}
+
+function renderToday() {
+  const hint = document.getElementById("todayHint");
+  if (!TODAY_DATES.length) { hint.textContent = "비교할 시세 자료가 아직 없습니다."; return; }
+  if (!TODAY_DATES.includes(today.date)) today.date = TODAY_DATES[TODAY_DATES.length - 1];
+  const at = TODAY_DATES.indexOf(today.date);
+  document.getElementById("todayPrev").disabled = at <= 0;
+  document.getElementById("todayNext").disabled = at >= TODAY_DATES.length - 1;
+  const d = toDate(today.date);
+  document.getElementById("todayDate").textContent = `${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY[d.getDay()]})`;
+  const stateName = today.state === "활" ? "활어" : "선어";
+  document.getElementById("todayTitle").textContent =
+    `${at === TODAY_DATES.length - 1 ? "오늘" : "그날"}의 추천 (${stateName})`;
+  document.getElementById("todayStates").replaceChildren(...[["활", "활어"], ["선", "선어"]].map(([v, label]) =>
+    chip(label, v === today.state, () => { today.state = v; save("nr.todayState", v); renderToday(); })));
+
+  const { items, weekdayPct } = todayStats(today.state, today.date);
+  const good = items.filter((it) => it.pct <= 0 && it.score >= 0.05).sort((a, b) => b.score - a.score).slice(0, TODAY_TOP);
+  const dear = items.filter((it) => it.pct >= 0.1).sort((a, b) => b.pct - a.pct).slice(0, TODAY_DEAR_TOP);
+  const fill = (id, list, emptyText) => document.getElementById(id).replaceChildren(
+    ...(list.length ? list.map((it, i) => todayCard(it, i + 1, today.state)) : [el("li", { class: "season-empty" }, emptyText)]));
+  fill("todayGood", good, "평소보다 값이 내린 어종이 없습니다.");
+  fill("todayDear", dear, "평소보다 10% 넘게 오른 어종이 없습니다.");
+  const wd = Math.round(weekdayPct * 1000) / 10;
+  hint.textContent =
+    `그날 ${stateName} 평균가(수량 가중)와 입하량을 직전 ${TODAY_BASE}거래일(2주) 중앙값과 비교했습니다(${items.length}종, 그날 입하량 ${TODAY_MIN_KG}kg 이상). ` +
+    (wd ? `${WEEKDAY[d.getDay()]}요일은 평소 시세가 ${wd > 0 ? "+" : ""}${wd}% 정도라 그만큼 덜어 내고 비교합니다. ` : "") +
+    "값이 내렸을수록, 입하량이 많을수록, 제철일수록 앞에 둡니다. 카드를 누르면 시세 차트로 갑니다. 경락가라 가게 소매가와는 다릅니다.";
+}
+document.getElementById("todayPrev").addEventListener("click", () => {
+  today.date = TODAY_DATES[Math.max(0, TODAY_DATES.indexOf(today.date) - 1)]; renderToday();
+});
+document.getElementById("todayNext").addEventListener("click", () => {
+  today.date = TODAY_DATES[Math.min(TODAY_DATES.length - 1, TODAY_DATES.indexOf(today.date) + 1)]; renderToday();
+});
+renderToday();
 renderCalc();
-if (!openFromHash()) showView(["price", "season", "calc", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
+if (!openFromHash()) showView(["today", "price", "season", "calc", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
 </script>
 </body>
 </html>

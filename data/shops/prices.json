@@ -1,0 +1,46 @@
+{
+ "updated": "2026-12-13",
+ "items": [
+  {
+   "date": "2026-12-13",
+   "ts": "2026-12-13T20:28:52+09:00",
+   "shop": "테스트",
+   "name": "방어",
+   "species": "방어",
+   "detail": "축양",
+   "price": 23000,
+   "size_min": 8.0,
+   "size_max": 10.0,
+   "half": true,
+   "origin": "국내산"
+  },
+  {
+   "date": "2026-12-13",
+   "ts": "2026-12-13T20:28:52+09:00",
+   "shop": "테스트",
+   "name": "참숭어",
+   "species": "참숭어",
+   "detail": "자연산",
+   "price": 15000,
+   "size_min": 1.0,
+   "size_max": 1.5,
+   "half": false,
+   "origin": "국내산"
+  },
+  {
+   "date": "2026-12-13",
+   "ts": "2026-12-13T20:28:52+09:00",
+   "shop": "테스트",
+   "name": "방어",
+   "species": "방어",
+   "detail": "1번",
+   "price": 32000,
+   "size_min": 6.0,
+   "size_max": 7.5,
+   "half": true,
+   "origin": "일본산"
+  }
+ ],
+ "notices": [],
+ "unparsed": []
+}

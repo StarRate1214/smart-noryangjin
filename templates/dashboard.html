@@ -716,7 +716,7 @@ function renderWeek() {
 
   const start = toDate(days[0]);
   document.getElementById("weekNow").textContent =
-    `${start.getMonth() + 1}월 ${Math.ceil(start.getDate() / 7)}주차 (${rangeLabel(days)})`;
+    `${start.getMonth() + 1}월 ${Math.ceil((start.getDate() + (new Date(start.getFullYear(), start.getMonth(), 1).getDay() + 6) % 7) / 7)}주차 (${rangeLabel(days)})`;
   document.getElementById("weekCmp").textContent =
     prev.length ? `전주 ${prev.length}거래일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
 

@@ -35,6 +35,7 @@ from pathlib import Path
 import pandas as pd
 
 import noryangjin
+import shops
 
 ROOT = Path(__file__).resolve().parent
 DAILY_DIR = ROOT / "data" / "daily"
@@ -657,6 +658,12 @@ def main():
     year_ago = year_ago_volumes(rows) if source == "live" else None
     page = render_page(rows, source, reference, alert_info(source), season, weekday, year_ago)
     OUTPUT_FILE.write_text(page, encoding="utf-8")
+    if source == "live":
+        # 가게 시세 해석이 잘못돼도 시세 수집과 페이지는 막지 않는다
+        try:
+            shops.main()
+        except Exception as exc:  # noqa: BLE001
+            print(f"가게 시세 해석 실패: {exc}")
     print(f"완료: {OUTPUT_FILE.relative_to(ROOT)} 생성 ({len(rows)}행, {len({r[1] for r in rows})}종, 소스={source})")
 
 

@@ -36,6 +36,8 @@
 | `templates/dashboard.html` | 페이지 틀. 필터·즐겨찾기·고가·가성비 구간 계산을 브라우저에서 처리 |
 | `data/daily/YYYY-MM-DD.csv` | 그날 거래된 모든 어종의 원본 경락 표 |
 | `index.html` | GitHub Pages가 서빙하는 대시보드 |
+| `shops.py` | 수집폰이 올린 가게 시세표 원문(`data/shops/inbox/날짜.jsonl`)에서 품목별 어종·산지 구분·세부·kg당 가격·크기·반 마리 여부를 뽑아 `data/shops/prices.json`으로 모음 |
+| `.github/workflows/shops.yml` | 수집폰이 `data/shops/inbox/`에 푸시하면 `shops.py`를 돌려 `prices.json`을 다시 만듦 |
 | `history.json` | 쌓인 원본 전체의 어종·상태별 일별 요약(평균가·고가·저가·경락량). 시세 차트에서 30일보다 긴 기간을 고르면 불러옴 |
 | `.github/workflows/update.yml` | 매일 05:00~09:00 KST 1시간 간격(5회)과 10:00·17:00 KST에 오늘·어제 시세를 새로 받음. GitHub가 예약을 늦추거나 건너뛰는 일이 잦아 오전 예약을 여러 개 둠. 05:00 전에 시작한 예약 실행은 05:00까지 기다렸다가 받고, 실패하면 새 실행기에서 재시도 |
 | `.github/workflows/collect.yml` | 수집 한 번: 수집, 데이터 검사, 커밋 |

@@ -321,7 +321,8 @@
   .shop-items li.sold .si-price b { text-decoration: line-through; }
   .shop-items .tag { margin-left: 0; margin-right: 4px; }
   .tag.sold { background: #f1f3f5; color: var(--muted); }
-  #shopNotices ul { margin: 6px 0 0; padding-left: 18px; font-size: .85rem; }
+  #shopNotices ul, .shop-own-notes ul { margin: 6px 0 0; padding-left: 18px; font-size: .85rem; }
+  .shop-own-notes { margin-top: 6px; font-size: .85rem; color: var(--muted); }
   #weekdayPlot { height: 260px; }
   .json { background: var(--cream); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; max-height: 220px; }
 </style>
@@ -469,10 +470,11 @@
         <span class="pill now" id="shopDate"></span>
         <button type="button" class="step" id="shopNext" aria-label="다음 날짜">›</button>
       </div>
-      <div class="group"><span class="group-label">어종</span><div class="chips" id="shopSpecies"></div></div>
+      <div class="group"><span class="group-label">보기</span><div class="chips" id="shopModes"></div></div>
+      <div class="group"><span class="group-label" id="shopFilterLabel">어종</span><div class="chips" id="shopSpecies"></div></div>
       <div id="shopList" role="status"></div>
       <details id="shopNotices" hidden><summary>가게 공지</summary><ul></ul></details>
-      <p class="hint" id="shopHint">가게들이 카카오톡 오픈채팅방에 올린 시세표를 모아 kg당 가격을 보여 줍니다. 같은 날 노량진 경락가(활어 평균가)와 비교해 몇 배인지 함께 적고, '계산기에 넣기'를 누르면 그 가격과 크기로 계산기에 줄을 추가합니다. 시세표는 가게가 올린 그대로 해석해 틀릴 수 있으니, 사기 전에 가게에 다시 확인하세요.</p>
+      <p class="hint" id="shopHint">가게들이 카카오톡 오픈채팅방에 올린 시세표를 모아 kg당 가격을 보여 줍니다. '어종별'은 같은 어종을 가게끼리 견주고, '가게별'은 가게마다 그날 시세표 전체와 공지를 보여 줍니다. 같은 날 노량진 경락가(활어 평균가)와 비교해 몇 배인지 함께 적고, '계산기에 넣기'를 누르면 그 가격과 크기로 계산기에 줄을 추가합니다. 시세표는 가게가 올린 그대로 해석해 틀릴 수 있으니, 사기 전에 가게에 다시 확인하세요.</p>
     </div>
   </section>
 
@@ -2228,7 +2230,8 @@ function renderSeason() {
 // 수집폰이 모은 가게 시세표를 shops.py 가 해석한 결과(data/shops/prices.json). 탭을 처음 열 때 불러온다
 let SHOPS = null;
 let shopsState = "idle";  // idle | loading | ready | failed
-const shopView = { date: null, species: load("nr.shopSpecies", "") };
+const shopView = { date: null, species: load("nr.shopSpecies", ""), shop: load("nr.shopShop", ""),
+                   mode: load("nr.shopMode", "species") === "shop" ? "shop" : "species" };
 function loadShops() {
   if (shopsState !== "idle") return renderShops();
   shopsState = "loading";
@@ -2240,13 +2243,11 @@ function loadShops() {
     .finally(() => { renderShops(); fillShopSelects(); });
 }
 
-// 하루에 한 가게가 시세표를 여러 번 올리면 마지막 것만 쓴다
+// 하루에 한 가게가 시세표를 여러 번 올리면 shops.py 가 한 판으로 합쳐 둔다(품목마다 처음 본 시각, 나중에 완판되면 완판 표시)
 function shopItemsOn(date) {
-  const day = (SHOPS.items || []).filter((i) => i.date === date && i.price > 0);
-  const last = {};
-  day.forEach((i) => { if (!last[i.shop] || i.ts > last[i.shop]) last[i.shop] = i.ts; });
-  return day.filter((i) => i.ts === last[i.shop]);
+  return (SHOPS.items || []).filter((i) => i.date === date && i.price > 0);
 }
+const hhmm = (ts) => (ts && ts.length >= 16 ? ts.slice(11, 16) : "");
 
 // 가게 품목과 맞는 경락가: 같은 어종의 그날(없으면 그 전 마지막 거래일) 활어 평균가(kg 거래, 수량 가중).
 // 방어처럼 국산·수입으로 나뉘면 산지로, 광어처럼 양식·자연산으로 나뉘면 세부 표기로 고른다
@@ -2336,12 +2337,13 @@ function addShopToCalc(i) {
   document.querySelector(`.calc-item[data-index="${calc.items.indexOf(it)}"]`)?.scrollIntoView({ block: "center" });
 }
 
-function shopRow(i, cheapest) {
+// byShop: 가게별 보기에서는 줄 제목이 가게 대신 어종이다
+function shopRow(i, cheapest, byShop = false) {
   const li = el("li", { class: i.sold_out ? "sold" : "" });
   const main = el("div", { class: "si-main" });
-  main.append(el("span", { class: "si-shop" }, i.shop));
+  main.append(el("span", { class: "si-shop" }, byShop ? shopName(i) : i.shop));
   if (i.origin) main.append(el("span", { class: `tag k-${i.origin === "국내산" ? "국산" : "수입"}` }, i.origin));
-  if (i.sold_out) main.append(el("span", { class: "tag sold" }, "완판"));
+  if (i.sold_out) main.append(el("span", { class: "tag sold" }, `완판${i.sold_out_at && i.sold_out_at !== i.ts ? ` ${hhmm(i.sold_out_at)}` : ""}`));
   else if (cheapest) main.append(el("span", { class: "tag cheap" }, "가장 쌈"));
   const facts = [i.detail, sizeText(i), i.half ? "반 마리 가능" : ""].filter(Boolean).join(" · ");
   if (facts) main.append(el("br"), el("span", { class: "si-facts" }, facts));
@@ -2386,6 +2388,22 @@ function renderShops() {
   document.getElementById("shopPrev").disabled = at <= 0;
   document.getElementById("shopNext").disabled = at >= dates.length - 1;
   const items = shopItemsOn(shopView.date);
+  const modes = document.getElementById("shopModes");
+  const pickMode = (v) => { shopView.mode = v; save("nr.shopMode", v); renderShops(); };
+  modes.replaceChildren(chip("어종별", shopView.mode === "species", () => pickMode("species")),
+    chip("가게별", shopView.mode === "shop", () => pickMode("shop")));
+  document.getElementById("shopFilterLabel").textContent = shopView.mode === "shop" ? "가게" : "어종";
+  const shopsToday = new Set(items.map((i) => i.shop));
+  const notes = (SHOPS.notices || []).filter((x) => x.date === shopView.date && shopsToday.has(x.shop));
+  if (shopView.mode === "shop") renderShopsByShop(items, chips, list, notes);
+  else renderShopsBySpecies(items, chips, list);
+  if (shopView.mode !== "shop" && notes.length) {
+    notices.hidden = false;
+    notices.querySelector("ul").replaceChildren(...notes.flatMap((x) => x.notes.map((t) => el("li", {}, `${x.shop}: ${t}`))));
+  }
+}
+
+function renderShopsBySpecies(items, chips, list) {
   const groups = {};
   items.forEach((i) => { (groups[shopName(i)] = groups[shopName(i)] || []).push(i); });
   const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b, "ko"));
@@ -2403,12 +2421,46 @@ function renderShops() {
     box.append(el("h3", {}, `${n} · ${new Set(rows.map((i) => i.shop)).size}곳`), ul);
     list.append(box);
   });
-  const shopsToday = new Set(items.map((i) => i.shop));
-  const notes = (SHOPS.notices || []).filter((x) => x.date === shopView.date && shopsToday.has(x.shop));
-  if (notes.length) {
-    notices.hidden = false;
-    notices.querySelector("ul").replaceChildren(...notes.flatMap((x) => x.notes.map((t) => el("li", {}, `${x.shop}: ${t}`))));
-  }
+}
+
+// 가게별 보기: 가게마다 그날 시세표를 산지 구분 → 어종 순으로 보이고, 그 가게 공지를 카드 아래에 붙인다
+const ORIGIN_ORDER = ["국내산", "일본산", "중국산", "노르웨이산", "러시아산", "수입"];
+function renderShopsByShop(items, chips, list, notes) {
+  const groups = {};
+  items.forEach((i) => { (groups[i.shop] = groups[i.shop] || []).push(i); });
+  const names = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length || a.localeCompare(b, "ko"));
+  if (shopView.shop && !groups[shopView.shop]) shopView.shop = "";
+  const pickShop = (v) => { shopView.shop = v; save("nr.shopShop", v); renderShops(); };
+  chips.append(chip("전체", !shopView.shop, () => pickShop(""), names.length),
+    ...names.map((n) => chip(n, shopView.shop === n, () => pickShop(n), groups[n].length)));
+  // 같은 어종을 파는 가게들 중 가장 싼 값(완판 제외)
+  const low = {};
+  items.filter((i) => !i.sold_out).forEach((i) => {
+    const k = shopName(i);
+    low[k] = low[k] === undefined ? i.price : Math.min(low[k], i.price);
+  });
+  const sellers = {};
+  items.forEach((i) => { (sellers[shopName(i)] = sellers[shopName(i)] || new Set()).add(i.shop); });
+  const rank = (o) => (ORIGIN_ORDER.includes(o) ? ORIGIN_ORDER.indexOf(o) : ORIGIN_ORDER.length);
+  (shopView.shop ? [shopView.shop] : names).forEach((n) => {
+    const rows = groups[n].slice().sort((a, b) => rank(a.origin) - rank(b.origin) ||
+      shopName(a).localeCompare(shopName(b), "ko") || !!a.sold_out - !!b.sold_out || a.price - b.price);
+    const open = rows.filter((i) => !i.sold_out).length;
+    const first = rows.reduce((t, i) => (i.ts && (!t || i.ts < t) ? i.ts : t), "");
+    const box = el("div", { class: "shop-group" });
+    const ul = el("ul", { class: "shop-items" });
+    rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && sellers[shopName(i)].size > 1 && i.price === low[shopName(i)], true)));
+    box.append(el("h3", {}, `${n} · ${rows.length}품목${open < rows.length ? ` (완판 ${rows.length - open})` : ""}` +
+      (hhmm(first) ? ` · ${hhmm(first)} 올림` : "")), ul);
+    const own = notes.filter((x) => x.shop === n).flatMap((x) => x.notes);
+    if (own.length) {
+      const d = el("details", { class: "shop-own-notes" });
+      d.append(el("summary", {}, `${n} 공지 ${own.length}건`), el("ul", {}, ""));
+      d.querySelector("ul").replaceChildren(...own.map((t) => el("li", {}, t)));
+      box.append(d);
+    }
+    list.append(box);
+  });
 }
 document.getElementById("shopPrev").addEventListener("click", () => {
   const dates = [...new Set((SHOPS?.items || []).map((i) => i.date))].sort();

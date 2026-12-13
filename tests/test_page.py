@@ -892,7 +892,11 @@ def test_price_chart_long_and_custom_ranges(page, site):
     short = page.evaluate("document.getElementById('plot').data[0].x.length")
     page.locator("#ranges .chip", has_text="전체").click()
     if site["kind"] == "sample":
-        # 샘플은 원본이 30일뿐이라 긴 기간도 원본으로 그린다
+        # 샘플은 원본이 30일뿐이라 긴 기간도 원본으로 그린다.
+        # history.json 을 받기 전에는 참고 요약(REF, 작년 구간 포함)의
+        # 첫날로 '전체'를 정해 잠깐 요약으로 그리므로, 받은 뒤를 본다(CI 에서 받기 전에 읽어 실패한 적 있음)
+        page.wait_for_function("historyState === 'ready'")
+        page.wait_for_function("!document.getElementById('chartSub').textContent.includes('하루 합계')")
         assert "하루 합계" not in page.inner_text("#chartSub") and page.is_visible("#origins")
         return
     page.wait_for_function("document.getElementById('chartSub').textContent.includes('하루 합계')")
@@ -1013,3 +1017,26 @@ def test_calculator_picks_shop_price(page):
     assert item.locator(".ci-weight").input_value() == "1.25"
     assert "가게가" in item.locator(".ci-note").inner_text()
     assert "18,000원" in item.locator(".ci-result").inner_text()
+
+
+def test_shop_prices_by_shop_view(page):
+    page.click("#tab-shops")
+    page.wait_for_selector("#shopList .shop-group")
+    page.locator("#shopModes .chip", has_text="가게별").click()
+    assert page.inner_text("#shopFilterLabel") == "가게"
+    heads = page.locator("#shopList .shop-group h3").all_inner_texts()
+    assert heads[0].startswith("가게가 · 4품목") and heads[1].startswith("가게나 · 2품목 (완판 1)")
+    first = page.locator("#shopList .shop-group").first
+    names = [t.split("\n")[0] for t in first.locator(".si-shop").all_inner_texts()]
+    assert names[0].startswith("광어") and "방어" in names[1]  # 국내산 먼저, 일본산은 뒤
+    assert "가게가 공지 1건" in first.inner_text()
+    # 방어는 두 가게가 팔아 가장 싼 곳(가게가 국내산 23,000원)에 '가장 쌈'
+    assert "가장 쌈" in first.locator("li").nth(1).inner_text()
+    page.locator("#shopSpecies .chip", has_text="가게나").click()
+    assert page.locator("#shopList .shop-group").count() == 1
+    # 다시 열어도 가게별 보기가 유지된다
+    page.reload()
+    page.wait_for_selector("#weekTable tbody tr", state="attached")
+    page.click("#tab-shops")
+    page.wait_for_selector("#shopList .shop-group")
+    assert page.locator("#shopModes .chip[aria-pressed=true]").inner_text() == "가게별"

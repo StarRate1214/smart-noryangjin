@@ -318,9 +318,9 @@
     <div class="panel">
       <div class="week-head">
         <h2 id="weekTitle">노량진 활어 경락량</h2>
-        <button type="button" class="step" id="weekPrev" aria-label="이전 5영업일">‹</button>
+        <button type="button" class="step" id="weekPrev" aria-label="이전 주">‹</button>
         <span class="pill now" id="weekNow"></span>
-        <button type="button" class="step" id="weekNext" aria-label="다음 5영업일">›</button>
+        <button type="button" class="step" id="weekNext" aria-label="다음 주">›</button>
         <span class="pill cmp" id="weekCmp"></span>
         <span class="unit">단위: kg</span>
       </div>
@@ -343,7 +343,7 @@
       </div>
       <div class="table-wrap"><table id="weekTable"></table></div>
       <p class="foot">경락량은 공식 홈페이지 어종별 경락시세의 활어 낙찰 수량(포장 단위는 중량으로 환산)을 합한 값이라, 시장이 발표하는 입하량과는 조금 다릅니다.
-        비교 기준은 바로 앞 5영업일 합계입니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
+        한 주는 경매가 열리는 월~토입니다. 비교 기준은 전주 합계이고, 이번 주가 덜 끝났으면 전주도 같은 요일까지만 더합니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
         '표시 어종'에서 경락량 상위 30·50종이나 전체 어종을 볼 수 있고, '어종 추가'로 원하는 어종 행을 붙일 수 있습니다(×로 삭제, 이 브라우저에 저장).
         행을 누르면 그 어종의 시세 차트로 이동합니다.</p>
     </div>
@@ -610,7 +610,24 @@ const volumeOf = (species, kind, date) => {
 };
 let weekEnd = TRADING_DAYS.length - 1;
 
-function block(end) { return end < 0 ? [] : TRADING_DAYS.slice(Math.max(0, end - 4), end + 1); }
+// 경매는 월~토에 열리므로, 표는 같은 주(월요일 시작)의 거래일을 한 묶음으로 보여 준다
+function weekKey(d) {
+  const t = toDate(d);
+  t.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+  return t.toDateString();
+}
+function block(end) {
+  if (end < 0) return [];
+  const key = weekKey(TRADING_DAYS[end]);
+  let start = end;
+  while (start > 0 && weekKey(TRADING_DAYS[start - 1]) === key) start--;
+  return TRADING_DAYS.slice(start, end + 1);
+}
+function weekLastIndex(i) {
+  const key = weekKey(TRADING_DAYS[i]);
+  while (i + 1 < TRADING_DAYS.length && weekKey(TRADING_DAYS[i + 1]) === key) i++;
+  return i;
+}
 
 function rangeLabel(days) {
   if (!days.length) return "";
@@ -688,7 +705,9 @@ document.getElementById("weekAddList").replaceChildren(
 function renderWeek() {
   renderWeekTools();
   const days = block(weekEnd);
-  const prev = block(weekEnd - days.length);
+  // 이번 주가 아직 덜 끝났으면 전주도 같은 요일까지만 더해 비교한다
+  const lastDay = days.length ? (toDate(days[days.length - 1]).getDay() + 6) % 7 : 6;
+  const prev = block(weekEnd - days.length).filter((d) => (toDate(d).getDay() + 6) % 7 <= lastDay);
   const table = document.getElementById("weekTable");
   table.replaceChildren();
   document.getElementById("weekPrev").disabled = weekEnd - days.length < 0;
@@ -699,7 +718,7 @@ function renderWeek() {
   document.getElementById("weekNow").textContent =
     `${start.getMonth() + 1}월 ${Math.ceil(start.getDate() / 7)}주차 (${rangeLabel(days)})`;
   document.getElementById("weekCmp").textContent =
-    prev.length ? `직전 ${prev.length}영업일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
+    prev.length ? `전주 ${prev.length}거래일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
 
   const head = el("tr");
   head.append(el("th", {}, "어종"));
@@ -752,7 +771,7 @@ function renderWeek() {
 
 document.getElementById("weekPrev").addEventListener("click", () => { weekEnd -= block(weekEnd).length; renderWeek(); });
 document.getElementById("weekNext").addEventListener("click", () => {
-  weekEnd = Math.min(TRADING_DAYS.length - 1, weekEnd + 5); renderWeek();
+  weekEnd = weekLastIndex(Math.min(TRADING_DAYS.length - 1, weekEnd + 1)); renderWeek();
 });
 
 /* ------------------------------------------------------------------ 어종별 시세 */

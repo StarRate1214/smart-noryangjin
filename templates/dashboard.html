@@ -651,6 +651,7 @@ function showView(name) {
   document.querySelectorAll("main > section[role=tabpanel]").forEach((sec) => { sec.hidden = sec.id !== `view-${name}`; });
   save("nr.view", name);
   if (name === "price") updatePrice();
+  if (name === "week") renderWeek();  // 숨긴 채 그린 표는 폭을 몰라 요일 열 수가 맞지 않는다
   if (name === "shops" || name === "calc") loadShops();
 }
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -917,9 +918,8 @@ if (window.ResizeObserver) {
   new ResizeObserver(([entry]) => {
     const w = Math.round(entry.contentRect.width);
     if (!w || Math.abs(w - lastWidth) < 8) return;
-    const first = !lastWidth;
+    // 처음 잡힌 폭도 다시 맞춘다: 첫 화면이 다른 탭이면 표는 숨긴 채(폭 0) 그려져 있다
     lastWidth = w;
-    if (first) return;
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(renderWeek);
   }).observe(document.getElementById("weekTable").parentElement);

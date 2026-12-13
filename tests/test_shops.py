@@ -161,3 +161,23 @@ def test_china_section_is_not_domestic_and_untitled_top_is_domestic():
 def test_dash_price_typos_go_to_unparsed():
     _, notes, bad = shops.parse_message("시마아지(1.3k업다운)ㅡ350\n전복10~11미ㅡ2 9000")
     assert notes == [] and len(bad) == 2
+
+
+def test_build_merges_hourly_revisions_and_marks_sold_out(tmp_path, monkeypatch):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    v1 = "국내산\n광어(2.3k)ㅡ35000\n참돔(2k)ㅡ26000\n농어(2.8k)ㅡ28000"
+    v2 = "국내산\n광어(2.3k)ㅡ36000\n참돔(2k)ㅡ26000 완판\n농어(2.8k)ㅡ28000"
+    v3 = "국내산\n광어(2.3k)ㅡ36000\n참돔(2k)ㅡ26000 완판"  # 농어 줄이 빠짐
+    rows = [{"ts": "2026-12-13T%02d:00:00+09:00" % h, "room": "방", "shop": "가게A", "text": t, "hash": t}
+            for h, t in ((9, v1), (10, v2), (11, v3))]
+    (inbox / "2026-12-13.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows),
+                                             encoding="utf-8")
+    monkeypatch.setattr(shops, "INBOX_DIR", inbox)
+    by = {i["name"]: i for i in shops.build(datetime.date(2026, 12, 13))["items"]}
+    assert len(by) == 3  # 판이 여러 개여도 품목은 한 번씩
+    assert by["광어"]["price"] == 36000 and by["광어"]["price_first"] == 35000 and not by["광어"].get("sold_out")
+    assert by["참돔"]["sold_out"] and by["참돔"]["sold_out_at"] == "2026-12-13T10:00:00+09:00"
+    assert by["농어"]["sold_out"] and by["농어"]["sold_out_at"] == "2026-12-13T11:00:00+09:00"
+    assert by["농어"]["price"] == 28000 and by["농어"]["ts"] == "2026-12-13T09:00:00+09:00"
+    assert by["광어"]["updated"] == "2026-12-13T11:00:00+09:00"

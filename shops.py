@@ -301,11 +301,52 @@ def read_inbox(since):
     return messages
 
 
+def item_key(item):
+    return (item["name"], item["detail"], item["size_min"], item["size_max"])
+
+
+def merge_revisions(date, shop, revisions):
+    """같은 날 같은 가게의 시세표 여러 판(수집폰이 공지를 매시간 다시 읽은 것)을 합친다.
+
+    가격 기록은 지우지 않는다. 품목은 처음 본 시각(ts)을 두고, 나중 판에서 '완판'이 붙거나 줄이 빠지면
+    sold_out 과 그 시각(sold_out_at)을 남긴다. 다시 나타나면 sold_out 을 푼다. 가격이 바뀌면 처음 값을 price_first 로 둔다.
+    """
+    merged = {}
+    for ts, items in revisions:
+        if not items:
+            continue  # 해석된 품목이 없는 판으로 전체를 소진 처리하지 않는다
+        present = set()
+        for item in items:
+            key = item_key(item)
+            present.add(key)
+            row = merged.get(key)
+            if row is None:
+                row = merged[key] = {"date": date, "ts": ts, "shop": shop, **item}
+                if item.get("sold_out"):
+                    row["sold_out_at"] = ts
+                continue
+            first = row.get("price_first", row["price"])
+            sold_at = row.get("sold_out_at") if row.get("sold_out") else None
+            row = merged[key] = {"date": date, "ts": row["ts"], "shop": shop, **item}
+            if first != item["price"]:
+                row["price_first"] = first
+            if item.get("sold_out"):
+                row["sold_out_at"] = sold_at or ts
+        for key, row in merged.items():
+            if key not in present and not row.get("sold_out"):
+                row["sold_out"], row["sold_out_at"] = True, ts
+                row["note"] = (row.get("note", "") + " 공지에서 빠짐").strip()
+        if len(revisions) > 1:
+            for row in merged.values():
+                row["updated"] = ts
+    return list(merged.values())
+
+
 def build(today=None):
     """inbox 의 최근 KEEP_DAYS 일 메시지를 해석해 prices.json 내용을 만든다."""
     today = today or datetime.date.today()
     since = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
-    seen, rows, notices, unparsed = set(), [], [], []
+    seen, groups, rows, notices, unparsed = set(), {}, [], [], []
     for msg in sorted(read_inbox(since), key=lambda m: m.get("ts", "")):
         key = msg.get("hash") or (msg.get("shop"), msg.get("text"))
         if key in seen or not msg.get("text"):
@@ -315,10 +356,12 @@ def build(today=None):
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
         items, notes, bad = parse_message(msg["text"])
-        for item in items:
-            rows.append({"date": ts[:10], "ts": ts, "shop": shop, **item})
+        groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad))
+    for (date, shop), revs in groups.items():
+        rows += merge_revisions(date, shop, [(ts, items) for ts, items, _, _ in revs])
+        ts, _, notes, bad = revs[-1]  # 공지·못 읽은 줄은 마지막 판 것만
         if notes:
-            notices.append({"date": ts[:10], "ts": ts, "shop": shop, "notes": notes})
+            notices.append({"date": date, "ts": ts, "shop": shop, "notes": notes})
         unparsed += [{"ts": ts, "shop": shop, "line": line} for line in bad]
     return {"updated": today.isoformat(), "items": rows, "notices": notices, "unparsed": unparsed}
 

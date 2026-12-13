@@ -1923,7 +1923,8 @@
    "half": false,
    "sold_out": true,
    "note": "2마리있음. 완판",
-   "origin": "국내산"
+   "origin": "국내산",
+   "sold_out_at": "2026-12-13T21:03:19+09:00"
   },
   {
    "date": "2026-12-13",
@@ -1938,7 +1939,8 @@
    "half": false,
    "sold_out": true,
    "note": "2마리반있음. 완판",
-   "origin": "일본산"
+   "origin": "일본산",
+   "sold_out_at": "2026-12-13T21:03:19+09:00"
   },
   {
    "date": "2026-12-13",
@@ -1953,7 +1955,8 @@
    "half": false,
    "sold_out": true,
    "note": "1마리있음 완판",
-   "origin": "일본산"
+   "origin": "일본산",
+   "sold_out_at": "2026-12-13T21:03:19+09:00"
   },
   {
    "date": "2026-12-13",

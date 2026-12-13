@@ -181,3 +181,53 @@ def test_build_merges_hourly_revisions_and_marks_sold_out(tmp_path, monkeypatch)
     assert by["농어"]["sold_out"] and by["농어"]["sold_out_at"] == "2026-12-13T11:00:00+09:00"
     assert by["농어"]["price"] == 28000 and by["농어"]["ts"] == "2026-12-13T09:00:00+09:00"
     assert by["광어"]["updated"] == "2026-12-13T11:00:00+09:00"
+
+
+def test_llm_validate_drops_values_not_in_source():
+    import shops_llm
+
+    text = "광어(2.3k)업다운ㅡ35000\n시마아지(1.3k업다운)ㅡ350"
+    items = [
+        {"name": "광어", "price": 35000, "price_text": "35000", "line": "광어(2.3k)업다운ㅡ35000"},
+        {"name": "시마아지", "price": 35000, "price_text": "35000", "line": "시마아지(1.3k업다운)ㅡ350"},  # 지어낸 가격
+        {"name": "참돔", "price": 26000, "price_text": "26000", "line": "참돔ㅡ26000"},  # 원문에 없는 줄
+    ]
+    assert [i["name"] for i in shops_llm.validate(items, text)] == ["광어"]
+
+
+def test_build_uses_llm_cache_without_api(tmp_path, monkeypatch):
+    import shops_llm
+
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    text = "오늘의 시세\n광어 삼만오천원/키로 (2.3k)"  # 규칙 해석기가 못 읽는 꼴
+    msg = {"ts": "2026-12-13T09:00:00+09:00", "room": "방", "shop": "가게A", "text": text, "hash": "h"}
+    (inbox / "2026-12-13.jsonl").write_text(json.dumps(msg, ensure_ascii=False), encoding="utf-8")
+    cache = tmp_path / "llm_cache.json"
+    cache.write_text(json.dumps({shops_llm.text_hash(text): {"model": "m", "at": "t", "items": [
+        {"name": "광어", "price": 35000, "price_text": "삼만오천원", "line": "광어 삼만오천원/키로 (2.3k)",
+         "size_min": 2.3, "origin": "국내산"}]}}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(shops, "INBOX_DIR", inbox)
+    monkeypatch.setattr(shops_llm, "CACHE_FILE", cache)
+    monkeypatch.setattr(shops_llm, "_price_forms", lambda p: {"삼만오천원"})
+    items = shops.build(datetime.date(2026, 12, 13))["items"]
+    assert [(i["name"], i["species"], i["price"], i["size_max"], i["source"]) for i in items] == [
+        ("광어", "넙치", 35000, 2.3, "llm")]
+
+
+def test_llm_only_fills_lines_rule_parser_missed(tmp_path, monkeypatch):
+    import shops_llm
+
+    text = "국내산\n광어(2.3k)ㅡ35000\n참돔 이만육천원 (2k)"
+    cache = tmp_path / "llm_cache.json"
+    cache.write_text(json.dumps({shops_llm.text_hash(text): {"model": "m", "at": "t", "items": [
+        {"name": "광어", "price": 99000, "price_text": "35000", "line": "광어(2.3k)ㅡ35000"},  # 규칙 쪽을 쓴다
+        {"name": "참돔", "price": 26000, "price_text": "이만육천원", "line": "참돔 이만육천원 (2k)", "size_min": 2},
+    ]}}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(shops_llm, "CACHE_FILE", cache)
+    monkeypatch.setattr(shops_llm, "_price_forms", lambda p: {"35000", "이만육천원"})
+    items, notes, bad = shops.parse_message(text)
+    assert bad == ["참돔 이만육천원 (2k)"]
+    items, bad = shops.assist(text, items, bad, allow_api=False)
+    assert bad == [] and [(i["name"], i["price"], i.get("source", "rule")) for i in items] == [
+        ("광어", 35000, "rule"), ("참돔", 26000, "llm")]

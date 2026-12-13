@@ -342,9 +342,57 @@ def merge_revisions(date, shop, revisions):
     return list(merged.values())
 
 
-def build(today=None):
-    """inbox 의 최근 KEEP_DAYS 일 메시지를 해석해 prices.json 내용을 만든다."""
-    today = today or datetime.date.today()
+KST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+def from_llm(item):
+    """shops_llm 결과 한 품목 → parse_item 과 같은 꼴."""
+    name = re.sub(r"\s+", "", item.get("name") or "")
+    row = {
+        "name": name,
+        "species": official_species(name),
+        "detail": (item.get("detail") or "").strip(),
+        "price": item["price"],
+        "size_min": item.get("size_min"),
+        "size_max": item.get("size_max") if item.get("size_max") is not None else item.get("size_min"),
+        "half": bool(item.get("half")),
+        "origin": item.get("origin") or None,
+        "source": "llm",
+    }
+    if item.get("sold_out"):
+        row["sold_out"] = True
+    if (item.get("note") or "").strip():
+        row["note"] = item["note"].strip()
+    return row
+
+
+def assist(text, items, bad, allow_api):
+    """규칙이 못 읽은 줄은 LLM 결과(캐시 우선)로 채운다. 규칙이 읽은 품목은 그대로 두고,
+    품목이 하나도 없을 때만 LLM 결과 전체를 쓴다."""
+    if not bad and items:
+        return items, bad
+    import shops_llm  # 필요할 때만
+
+    llm = shops_llm.parse(text, allow_api=allow_api)
+    if not llm:
+        return items, bad
+    squash = lambda s: re.sub(r"\s+", "", clean(s))
+    if not items:
+        covered = {squash(i["line"]) for i in llm}
+        return [from_llm(i) for i in llm], [b for b in bad if squash(b) not in covered]
+    wanted = {squash(b) for b in bad}
+    extra = [i for i in llm if squash(i["line"]) in wanted]
+    got = {squash(i["line"]) for i in extra}
+    return items + [from_llm(i) for i in extra], [b for b in bad if squash(b) not in got]
+
+
+def build(today=None, allow_api=False):
+    """inbox 의 최근 KEEP_DAYS 일 메시지를 해석해 prices.json 내용을 만든다.
+
+    규칙 해석기가 막히는 메시지는 LLM 캐시(data/shops/llm_cache.json)로 보충하고,
+    allow_api 이고 키가 있으면 캐시에 없는 것만 Gemini 에 묻는다.
+    """
+    today = today or datetime.datetime.now(KST).date()
     since = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     seen, groups, rows, notices, unparsed = set(), {}, [], [], []
     for msg in sorted(read_inbox(since), key=lambda m: m.get("ts", "")):
@@ -356,6 +404,7 @@ def build(today=None):
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
         items, notes, bad = parse_message(msg["text"])
+        items, bad = assist(msg["text"], items, bad, allow_api)
         groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad))
     for (date, shop), revs in groups.items():
         rows += merge_revisions(date, shop, [(ts, items) for ts, items, _, _ in revs])
@@ -367,7 +416,9 @@ def build(today=None):
 
 
 def main():
-    data = build()
+    import os
+
+    data = build(allow_api=os.environ.get("SHOPS_LLM", "") == "1")
     PRICES_FILE.parent.mkdir(parents=True, exist_ok=True)
     PRICES_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"가게 시세: {len(data['items'])}개 품목, 못 읽은 줄 {len(data['unparsed'])}개")

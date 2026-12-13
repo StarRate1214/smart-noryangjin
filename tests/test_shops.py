@@ -131,3 +131,33 @@ def test_repository_inbox_parses():
     data = shops.build()
     for item in data["items"]:
         assert item["price"] > 0 and item["shop"]
+
+
+@pytest.mark.parametrize("line, name, detail, price, lo, hi", [
+    ("완도광어2.3~2.4k업ㅡ39000", "광어", "완도", 39000, 2.3, 2.4),           # 괄호 없이 이름에 붙인 크기
+    ("제주광어. 2.1~2.3kㅡ35000", "광어", "제주", 35000, 2.1, 2.3),
+    ("통영도미2.k~2.5kㅡ23000", "도미", "통영", 23000, 2.0, 2.5),              # '2.k' 오타
+    ("자연산붉바리500~400gㅡ38000", "붉바리", "자연산", 38000, 0.4, 0.5),      # 거꾸로 쓴 범위
+    ("자연산붉바리(600~700)ㅡ45000", "붉바리", "자연산", 45000, 0.6, 0.7),     # 단위 없는 g
+    ("참숭어(1.2~1.4)업다운ㅡ13000", "참숭어", "", 13000, 1.2, 1.4),           # 단위 없는 kg
+    ("자연산 돌도다리(800~1k)ㅡ14000", "돌도다리", "자연산", 14000, 0.8, 1.0),  # 앞쪽만 g
+    ("도미3k업다운28000. A급", "도미", "", 28000, 3.0, 3.0),                  # 대시 없는 가격
+    ("자연산감성돔(1.5~1.7k)업28000", "감성돔", "자연산", 28000, 1.5, 1.7),
+    ("잿방어 3다운ㅡ38000", "잿방어", "", 38000, 3.0, 3.0),
+    ("이백이 2~2.5k 동해 소방어ㅡ14000", "이백이", "동해 소방어", 14000, 2.0, 2.5),
+])
+def test_dash_board_size_variants(line, name, detail, price, lo, hi):
+    item = shops.parse_item(shops.clean(line))
+    assert (item["name"], item["detail"], item["price"], item["size_min"], item["size_max"]) == (
+        name, detail, price, lo, hi)
+
+
+def test_china_section_is_not_domestic_and_untitled_top_is_domestic():
+    text = "참숭어(1.2~1.3k)업다운ㅡ15000\n##중국산###\n농어(2.8k)업ㅡ28000\n###일본산#####\n일산방어(4k)업ㅡ26000"
+    items, _, bad = shops.parse_message(text)
+    assert bad == [] and [i["origin"] for i in items] == ["국내산", "중국산", "일본산"]
+
+
+def test_dash_price_typos_go_to_unparsed():
+    _, notes, bad = shops.parse_message("시마아지(1.3k업다운)ㅡ350\n전복10~11미ㅡ2 9000")
+    assert notes == [] and len(bad) == 2

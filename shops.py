@@ -22,8 +22,9 @@ KEEP_DAYS = 60  # prices.json 에 남길 기간
 TEST_NAME = re.compile(r"테스트|test", re.IGNORECASE)
 
 # 구역 제목에 나오는 산지 구분. 앞에 있는 말이 먼저 걸린다
-ORIGIN_GROUPS = [("국내산", "국내산"), ("국산", "국내산"), ("일본산", "일본산"), ("일본", "일본산"),
-                 ("중국산", "중국산"), ("중국", "중국산"), ("노르웨이", "노르웨이산"), ("러시아", "러시아산"),
+# '중국산'에 '국산'이 들어 있으므로 중국을 국산보다 먼저 본다
+ORIGIN_GROUPS = [("중국산", "중국산"), ("중국", "중국산"), ("국내산", "국내산"), ("국산", "국내산"),
+                 ("일본산", "일본산"), ("일본", "일본산"), ("노르웨이", "노르웨이산"), ("러시아", "러시아산"),
                  ("수입", "수입")]
 
 # 가게에서 부르는 이름 → 시장 표기(pipeline.LABELS 의 반대 방향과 흔한 줄임말)
@@ -44,7 +45,19 @@ PRICE = re.compile(
 )
 # '양식제주광어(2.3k)업다운ㅡ35000'처럼 kg 표시 없이 줄 끝 쪽에 'ㅡ 가격'만 쓰는 가게.
 # NFKC 를 거치면 'ㅡ'(U+3161)는 'ᅳ'(U+1173)가 된다. 4자리 이상 숫자만 가격으로 본다(크기·수량과 헷갈리지 않게)
-DASH_PRICE = re.compile(r"(?:업\s*다운)?\s*[ㅡᅳ\-—–=:]+\s*(?P<d>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?")
+# '도미3k업다운28000', '감성돔(1.5~1.7k)업28000'처럼 '업·다운' 바로 뒤에 대시 없이 가격을 붙이기도 한다
+DASH_PRICE = re.compile(
+    r"(?:(?:업\s*다운|업|다운|엡)\s*[ㅡᅳ\-—–=:]*|[ㅡᅳ\-—–=:]+)\s*(?P<d>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?")
+# 괄호 없이 이름에 붙여 쓴 크기: '농어2.8k', '광어. 2.1~2.3k', '도미2.k~2.5k', '붉바리500~400g', '잿방어 3다운'
+NAME_SIZE = re.compile(
+    r"[\s.]*(?P<lo>\d+(?:\.\d*)?)\s*(?P<lu>kg|k|g)?\s*(?:[-~∼]\s*(?P<hi>\d+(?:\.\d*)?)\s*(?P<hu>kg|k|g)?)?"
+    r"\s*(?P<ud>업\s*다운|업|다운|엡)?",
+    re.IGNORECASE,
+)
+# 단위 없이 숫자만 쓴 괄호 크기: '(600~700)', '(1.2~1.4)', '(8~9)', '(800)', '(1.2)'
+BARE_SIZE = re.compile(r"^\s*(?P<lo>\d+(?:\.\d+)?)\s*(?:[-~∼]\s*(?P<hi>\d+(?:\.\d+)?))?\s*(?:업\s*다운|업|다운)?\s*$")
+# 가격처럼 보이는데 못 읽은 줄: 'ㅡ350', '2.3k ...' 같은 것
+PRICE_LIKE = re.compile(r"[ㅡᅳ]\s*\d|\d\s*k(?![a-z])", re.IGNORECASE)
 # '(8.0-10.0kg)', '(600-700g)', '(2.0-2.4kg↕️)', '(1.5kg 내외)', '(3kg)'
 # '(2.3k)', '(2~2.2k)'처럼 kg을 k로만 쓰는 가게도 있다
 SIZE = re.compile(
@@ -108,6 +121,22 @@ def to_kg(value, unit):
     return float(value) / 1000 if (unit or "kg").lower() == "g" else float(value)
 
 
+def size_range(lo, lu, hi, hu):
+    """크기 범위를 kg 으로. 단위가 빠진 쪽은 다른 쪽 단위를 따르되, 100 이상이면 g 으로 본다('800~1k', '600~700')."""
+    def one(value, unit, other):
+        unit = (unit or other or "").lower()
+        if not unit:
+            unit = "g" if float(value) >= 100 else "kg"
+        elif unit != "g" and float(value) >= 100:
+            unit = "g"
+        return round(to_kg(value, "g" if unit == "g" else "kg"), 3)
+
+    lo = lo.rstrip(".")
+    a = one(lo, lu, hu)
+    b = one(hi.rstrip("."), hu, lu) if hi else a
+    return (a, b) if a <= b else (b, a)
+
+
 def split_prefixes(name):
     """'양식제주광어' → ('광어', ['양식', '제주'], None), '일산방어' → ('방어', [], '일본산')."""
     words, origin = [], None
@@ -156,13 +185,29 @@ def parse_item(line):
         if not m or not re.search(r"[가-힣]", line[: m.start()]):
             return None
         price = won(m.group("d"), "원")
+    # '잿방어 3다운ㅡ38000'처럼 '업·다운'이 가격 쪽에 붙으면 이름 끝 숫자가 크기다
+    updown = "d" in m.re.groupindex and bool(re.match(r"\s*(?:업|다운|엡)", m.group(0)))
     head, tail = line[: m.start()], line[m.end():]
-    # 크기는 이름 쪽 괄호('광어(2.3k)')에 있기도 하다
-    head_sizes = [d for d in PAREN.findall(head) if SIZE.search(d)]
-    details = [d.strip() for d in PAREN.findall(head) if d.strip() and not SIZE.search(d)]
+    # 크기는 이름 쪽 괄호('광어(2.3k)', '붉바리(600~700)')에 있기도 하다
+    head_parens = PAREN.findall(head)
+    head_sizes = [d for d in head_parens if SIZE.search(d)]
+    head_bare = [d for d in head_parens if not SIZE.search(d) and BARE_SIZE.match(d)]
+    details = [d.strip() for d in head_parens if d.strip() and not SIZE.search(d) and not BARE_SIZE.match(d)]
     name = re.sub(r"\s+", " ", PAREN.sub(" ", head)).strip(" -:·")
     if name and all(len(tok) == 1 for tok in name.split()):
         name = name.replace(" ", "")  # '방 어' 처럼 글자 사이를 띄운 이름
+    # 괄호 없이 이름에 붙인 크기('농어2.8k업')는 떼어 크기로 쓰고, 그 뒤 말('동해 소방어')은 세부로 옮긴다
+    name_size = None
+    for s in NAME_SIZE.finditer(name):
+        unit_ok = s.group("lu") or s.group("hu") or s.group("ud") or (updown and s.end() == len(name))
+        if unit_ok and re.search(r"[가-힣]", name[: s.start()]):
+            name_size = size_range(s.group("lo"), s.group("lu"), s.group("hi"), s.group("hu"))
+            after = name[s.end():].strip(" .-:·")
+            name = name[: s.start()].strip(" .-:·")
+            if after:
+                details.append(after)
+            break
+    name = name.strip(" .")
     number = NUMBERED.search(name)
     if number and len(name) > len(number.group(0)):
         details.insert(0, number.group(1).replace(" ", ""))
@@ -170,13 +215,18 @@ def parse_item(line):
     name, prefixes, name_origin = split_prefixes(name)
     details = prefixes + details
     size_lo = size_hi = None
-    for part in head_sizes + PAREN.findall(tail) + [tail]:
-        s = SIZE.search(part)
-        if s:
-            lo_unit = s.group("lu") or s.group("hu")
-            size_lo = round(to_kg(s.group("lo"), lo_unit), 3)
-            size_hi = round(to_kg(s.group("hi"), s.group("hu")), 3) if s.group("hi") else size_lo
-            break
+    if name_size:
+        size_lo, size_hi = name_size
+    else:
+        for part in head_sizes + PAREN.findall(tail) + [tail]:
+            s = SIZE.search(part)
+            if s:
+                size_lo, size_hi = size_range(s.group("lo"), s.group("lu"), s.group("hi"), s.group("hu"))
+                break
+        else:
+            if head_bare:
+                b = BARE_SIZE.match(head_bare[0])
+                size_lo, size_hi = size_range(b.group("lo"), None, b.group("hi"), None)
     parens = [p.strip() for p in PAREN.findall(tail) if p.strip()]
     extra = [p for p in parens if not SIZE.search(p) and not HALF.search(p) and not WHOLE_ONLY.match(p)]
     # 괄호 밖 꼬리('2마리있음. 완판', '10시전에주문주세요')는 메모로 남긴다
@@ -208,6 +258,7 @@ def parse_message(text):
     """메시지 원문 → (품목 목록, 공지 목록, 못 읽은 줄 목록)."""
     items, notes, unparsed = [], [], []
     group = None
+    headed = False
     for raw in text.splitlines():
         line = clean(raw)
         if not line:
@@ -221,10 +272,15 @@ def parse_message(text):
             continue
         found = origin_group(line)
         if found and len(line) <= 12:  # '국내산', '일본산' 같은 짧은 구역 제목
-            group = found
+            if not headed and found != "국내산":
+                # 첫 구역 제목이 '중국산'·'일본산'이면 그 위 제목 없는 품목들은 국내산이다
+                for it in items:
+                    if it["origin"] is None:
+                        it["origin"] = "국내산"
+            group, headed = found, True
         elif line.startswith("(") and line.endswith(")") and items and not SHOP_NOTE.search(line):
             items[-1]["note"] = (items[-1].get("note", "") + " " + line[1:-1]).strip()  # 앞 품목의 메모
-        elif re.search(r"\d", line) and ("kg" in line.lower() or "만원" in line):
+        elif re.search(r"\d", line) and ("kg" in line.lower() or "만원" in line or PRICE_LIKE.search(line)):
             unparsed.append(line)  # 가격처럼 보이는데 못 읽은 줄
         else:
             notes.append(line.strip("()"))

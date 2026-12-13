@@ -993,3 +993,23 @@ def test_shop_prices_tab_groups_compares_and_fills_calculator(page):
     assert last.locator(".ci-price").input_value() == "18000"
     assert last.locator(".ci-weight").input_value() == "1.25"
     assert "가게가" in last.locator(".ci-note").inner_text()
+
+
+def test_calculator_picks_shop_price(page):
+    page.click("#tab-calc")
+    item = page.locator("#calcItems .calc-item").first
+    page.wait_for_function("!(document.querySelector('#calcItems .ci-shop') || {}).disabled")
+    options = item.locator(".ci-shop option").all_inner_texts()
+    assert len(options) == 7 and options[0].startswith("가게 시세에서 고르기")  # 안내 + 6품목
+    assert any("(완판)" in o for o in options)
+    # 어종을 넣으면 그 어종만 남는다
+    item.locator(".ci-species").fill("돌가자미")
+    item.locator(".ci-species").dispatch_event("change")
+    options = item.locator(".ci-shop option").all_inner_texts()
+    assert len(options) == 2 and "가게가" in options[1] and "18,000원/kg" in options[1]
+    item.locator(".ci-shop").select_option("0")
+    item = page.locator("#calcItems .calc-item").first
+    assert item.locator(".ci-price").input_value() == "18000"
+    assert item.locator(".ci-weight").input_value() == "1.25"
+    assert "가게가" in item.locator(".ci-note").inner_text()
+    assert "18,000원" in item.locator(".ci-result").inner_text()

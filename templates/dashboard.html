@@ -504,7 +504,7 @@
     </div>
     <div class="panel">
       <h2>얼마 드나</h2>
-      <p class="hint">여러 어종을 사면 '＋ 어종 추가'로 줄을 늘리고, 맨 아래에서 모두 더한 값을 봅니다. 어종마다 kg당 가격 × 무게 + 손질비, 그리고 수율로 회(살)가 얼마나 나오는지 계산합니다. 방어·참치처럼 큰 생선은 반 마리도 살 수 있어, 반 마리를 고르면 한 마리 무게의 절반 값으로 셉니다. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니 가게에서 들은 값으로 바꿔 넣으세요.</p>
+      <p class="hint">여러 어종을 사면 '＋ 어종 추가'로 줄을 늘리고, 맨 아래에서 모두 더한 값을 봅니다. 어종마다 kg당 가격 × 무게 + 손질비, 그리고 수율로 회(살)가 얼마나 나오는지 계산합니다. 방어·참치처럼 큰 생선은 반 마리도 살 수 있어, 반 마리를 고르면 한 마리 무게의 절반 값으로 셉니다. 어종을 고르면 최근 거래일 활어 평균가(경락가)가 들어갑니다. 실제 소매가는 경락가보다 높으니, '가게 시세'에서 가게가 올린 값을 고르거나 가게에서 들은 값으로 바꿔 넣으세요. 가게 시세를 고르면 kg당 가격과 크기 가운데 값(한 마리 무게)이 들어갑니다.</p>
       <div id="calcItems"></div>
       <button type="button" class="add" id="calcAdd">＋ 어종 추가</button>
       <div class="calc-grid calc-discount">
@@ -646,7 +646,7 @@ function showView(name) {
   document.querySelectorAll("main > section[role=tabpanel]").forEach((sec) => { sec.hidden = sec.id !== `view-${name}`; });
   save("nr.view", name);
   if (name === "price") updatePrice();
-  if (name === "shops") loadShops();
+  if (name === "shops" || name === "calc") loadShops();
 }
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -2237,7 +2237,7 @@ function loadShops() {
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
     .then((d) => { SHOPS = d; shopsState = "ready"; })
     .catch(() => { shopsState = "failed"; })
-    .finally(renderShops);
+    .finally(() => { renderShops(); fillShopSelects(); });
 }
 
 // 하루에 한 가게가 시세표를 여러 번 올리면 마지막 것만 쓴다
@@ -2270,10 +2270,63 @@ function auctionFor(item) {
 const shopName = (i) => (DATA.species.includes(i.species) ? speciesLabel(i.species) : i.name);
 const sizeText = (i) => (i.size_min ? (i.size_max && i.size_max !== i.size_min ? `${i.size_min}~${i.size_max}kg` : `${i.size_min}kg`) : "");
 
-function addShopToCalc(i) {
+// 가게 품목 → 계산기 한 줄에 넣을 값(가격, 크기 가운데 값을 한 마리 무게로)
+function shopCalcFields(i) {
   const mid = i.size_min ? Number((((i.size_min || 0) + (i.size_max || i.size_min)) / 2).toFixed(2)) : "";
-  const it = { ...ITEM_DEFAULT, species: shopName(i), price: i.price, weight: mid,
-               note: `${i.shop} ${md(i.date)} 가게 시세${i.detail ? ` (${i.detail})` : ""}` };
+  return { species: shopName(i), price: i.price, weight: mid,
+           note: `${i.shop} ${md(i.date)} 가게 시세${i.detail ? ` (${i.detail})` : ""}` };
+}
+
+// 계산기 줄의 '가게 시세' 목록: 가장 최근 날짜의 가게 품목. 어종을 넣었으면 그 어종만, 맞는 게 없으면 전부
+const latestShopItems = () => {
+  if (shopsState !== "ready") return [];
+  const dates = [...new Set((SHOPS.items || []).map((i) => i.date))].sort();
+  return dates.length ? shopItemsOn(dates[dates.length - 1]) : [];
+};
+function shopOptionsFor(it) {
+  const all = latestShopItems();
+  const q = String(it.species || "").trim();
+  const hit = q ? all.filter((i) => shopName(i) === q || i.name === q || i.species === q || speciesLabel(i.species) === q) : [];
+  return (hit.length ? hit : all).slice().sort((a, b) => shopName(a).localeCompare(shopName(b), "ko") ||
+    !!a.sold_out - !!b.sold_out || a.price - b.price);
+}
+function fillShopSelect(sel, it) {
+  const items = shopOptionsFor(it);
+  sel.replaceChildren();
+  sel._items = items;
+  const wrap = sel.closest("label");
+  if (shopsState === "loading" || shopsState === "idle") {
+    sel.append(el("option", { value: "" }, "가게 시세 불러오는 중…"));
+    sel.disabled = true;
+    return;
+  }
+  if (wrap) wrap.hidden = !items.length;
+  sel.disabled = !items.length;
+  sel.append(el("option", { value: "" }, `가게 시세에서 고르기 (${md(items[0]?.date || LATEST)})`));
+  let group = null, groupName = "";
+  items.forEach((i, k) => {
+    if (shopName(i) !== groupName) {
+      groupName = shopName(i);
+      group = el("optgroup", { label: groupName });
+      sel.append(group);
+    }
+    const facts = [i.origin, i.detail, sizeText(i)].filter(Boolean).join(" ");
+    const opt = el("option", { value: String(k) },
+      `${i.shop} · ${facts} · ${fmt(i.price)}원/kg${i.half ? " · 반 마리 가능" : ""}${i.sold_out ? " (완판)" : ""}`);
+    if (i.sold_out) opt.disabled = true;
+    group.append(opt);
+  });
+}
+function fillShopSelects() {
+  document.querySelectorAll("#calcItems .calc-item").forEach((box) => {
+    const sel = box.querySelector(".ci-shop");
+    const it = calc.items[Number(box.dataset.index)];
+    if (sel && it) fillShopSelect(sel, it);
+  });
+}
+
+function addShopToCalc(i) {
+  const it = { ...ITEM_DEFAULT, ...shopCalcFields(i) };
   const first = calc.items[0];
   if (calc.items.length === 1 && !first.price && !first.weight) calc.items[0] = it;
   else calc.items.push(it);
@@ -2533,6 +2586,14 @@ function renderCalcItems() {
       return n;
     };
     const species = input("ci-species", { type: "text", list: "calcSpeciesList", placeholder: "예: 광어, 방어", autocomplete: "off" }, "species");
+    const shopSel = el("select", { class: "ci-shop" });
+    shopSel.addEventListener("change", () => {
+      const hit = shopSel._items && shopSel._items[Number(shopSel.value)];
+      if (shopSel.value === "" || !hit) return;
+      Object.assign(it, shopCalcFields(hit));
+      renderCalcItems();
+      updateCalc();
+    });
     const price = input("ci-price", { type: "number", min: "0", step: "1000", inputmode: "numeric" }, "price");
     const note = el("span", { class: "hint ci-note" }, it.note || "");
     const weight = input("ci-weight", { type: "number", min: "0", step: "0.1", inputmode: "decimal" }, "weight");
@@ -2563,6 +2624,7 @@ function renderCalcItems() {
       const q = species.value.trim();
       const s = DATA.species.find((x) => x === q || speciesLabel(x) === q || LABELS[x] === q);
       head.firstChild.textContent = `${i + 1}. ${q || `어종 ${i + 1}`}`;
+      fillShopSelect(shopSel, it);
       const hit = s && latestPrice(s);
       if (!hit) return;
       it.price = hit.price; price.value = hit.price;
@@ -2580,11 +2642,12 @@ function renderCalcItems() {
       updateCalc();
     });
     const grid = el("div", { class: "calc-grid" });
-    grid.append(itemField("어종(선택)", species), itemField("1kg 가격", price, "원", [note]),
+    grid.append(itemField("어종(선택)", species), itemField("가게 시세", shopSel), itemField("1kg 가격", price, "원", [note]),
       itemField("무게(한 마리)", weight, "kg", [use]), itemField("구매 단위", unit),
       itemField("수율", yld, "(0.4 = 40%)"), itemField("손질 방법", prep), itemField("손질비", prepCost, "원/kg"));
     box.append(head, grid, el("div", { class: "ci-result", role: "status" }));
     holder.append(box);
+    fillShopSelect(shopSel, it);
   });
 }
 

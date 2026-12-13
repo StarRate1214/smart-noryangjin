@@ -500,14 +500,14 @@ def test_alert_rule_editor_builds_config(page, site):
     cond = rule.locator(".cond").first
     selects = cond.locator("select")
     selects.nth(0).select_option("volume")      # 항목: 입하량
-    selects.nth(2).select_option("5")           # 기준: 직전 5거래일 평균
+    selects.nth(2).select_option("6")           # 기준: 직전 1주(6거래일) 평균
     selects.nth(3).select_option("up")          # 방향: 상승
     page.locator(".rule .cond").first.locator("select").nth(4).select_option("ratio")  # 단위: 배
-    assert "입하량이 직전 5거래일 평균의 2배 이상" in page.locator(".rule .says").first.inner_text()
+    assert "입하량이 직전 6거래일 평균의 2배 이상" in page.locator(".rule .says").first.inner_text()
     config = json.loads(page.inner_text("#jsonPreview"))
     saved = config["rules"][0]
     assert saved["species"] == "*" and saved["match"] == "all"
-    assert saved["conditions"] == [{"metric": "volume", "type": "change", "base_days": 5, "direction": "up",
+    assert saved["conditions"] == [{"metric": "volume", "type": "change", "base_days": 6, "direction": "up",
                                     "unit": "ratio", "value": 2}]
     assert "저장하지 않은 변경" in page.inner_text("#saveState")
 
@@ -758,7 +758,7 @@ def test_auto_watch_options_and_presets(page):
     price.dispatch_event("change")
     auto = json.loads(page.inner_text("#jsonPreview"))["auto"]
     assert auto["mode"] == "price" and auto["price"]["pct"] == 25
-    assert "평균가가 25% 이상 내림 (직전 10거래일 대비)" in says.inner_text()
+    assert "평균가가 25% 이상 내림 (직전 12거래일 대비)" in says.inner_text()
     ratio_mode = page.locator("#autoBox select").first
     ratio_mode.select_option("both")
     ratio = page.locator('#autoBox input[aria-label="입하량 배수"]')

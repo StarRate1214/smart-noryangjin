@@ -470,7 +470,7 @@
       <div class="chart-head"><h2>내 알림 규칙 <button type="button" class="help" data-help="rules" aria-label="알림 규칙 자세히">?</button></h2><button type="button" class="add" id="ruleAdd">＋ 규칙 추가</button></div>
       <div id="rules"></div>
       <p class="hint">어종에 <b>*</b>를 넣으면 표본이 많은 어종 전체에 같은 규칙을 씁니다. 한 규칙에 조건을 5개까지 두고 '모두 만족(AND)' 또는 '하나라도 만족(OR)'으로 묶습니다.
-        예: 입하량이 직전 5거래일 평균의 2배 이상 <b>그리고</b> 평균가가 10% 이상 내림. 가격은 kg 단위 거래 기준(평균가는 수량 가중)입니다.
+        예: 입하량이 직전 1주(6거래일) 평균의 2배 이상 <b>그리고</b> 평균가가 10% 이상 내림. 가격은 kg 단위 거래 기준(평균가는 수량 가중)입니다.
         입하량은 그날 낙찰된 수량 × 중량의 합(kg)이라 시장 발표 입하량과 조금 다를 수 있습니다. '직전 N거래일 평균'은 그 어종이 거래된 직전 N일의 평균이고, 배수 하락은 기준의 그 분의 1 이하(2배 하락 = 절반 이하)입니다.</p>
     </div>
 
@@ -714,9 +714,11 @@ function renderWeek() {
   document.getElementById("weekNext").disabled = weekEnd >= TRADING_DAYS.length - 1;
   if (!days.length) { table.append(el("caption", {}, "경락 기록이 없습니다.")); return; }
 
-  const start = toDate(days[0]);
+  // 주차는 그 주 목요일이 속한 달로 센다(달력 관례): 11/30~12/5 주는 12월 1주차
+  const thu = toDate(days[0]);
+  thu.setDate(thu.getDate() - ((thu.getDay() + 6) % 7) + 3);
   document.getElementById("weekNow").textContent =
-    `${start.getMonth() + 1}월 ${Math.ceil((start.getDate() + (new Date(start.getFullYear(), start.getMonth(), 1).getDay() + 6) % 7) / 7)}주차 (${rangeLabel(days)})`;
+    `${thu.getMonth() + 1}월 ${Math.ceil(thu.getDate() / 7)}주차 (${rangeLabel(days)})`;
   document.getElementById("weekCmp").textContent =
     prev.length ? `전주 ${prev.length}거래일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
 
@@ -1433,7 +1435,7 @@ let alertDraft = normalizeConfig(load("nr.alertDraft", null) || JSON.parse(saved
 const unitOf = (metric) => (metric === "volume" ? "kg" : "원");
 
 // 이 알림의 목적은 값이 떨어지는 날을 잡는 것이라 새 조건은 '평균가 하락'으로 시작한다
-const newCondition = () => ({ metric: "avg", type: "change", base_days: 5, direction: "down", unit: "pct", value: 10 });
+const newCondition = () => ({ metric: "avg", type: "change", base_days: 6, direction: "down", unit: "pct", value: 10 });
 function newRule() {
   return { id: "r" + Date.now().toString(36), enabled: true, species: view.species || "*", state: "활",
            match: "all", conditions: [newCondition()] };
@@ -1494,6 +1496,14 @@ function cleanConfig(config) {
 
 const configText = () => JSON.stringify(cleanConfig(alertDraft), null, 2) + "\n";
 
+// 경매는 월~토 6일 열리므로 기준 기간은 주 단위(6·12·18거래일)로 고르게 한다.
+// 예전에 저장한 값(5·10거래일 등)은 목록에 없으면 그 값을 그대로 보여 준다.
+function dayOptions(list, value) {
+  const opts = list.map((n) => [n, n === 1 ? "직전 거래일" : `직전 ${n / 6}주 (${n}거래일)`]);
+  if (!list.includes(Number(value))) opts.push([Number(value), `직전 ${value}거래일`]);
+  return opts;
+}
+
 function select(options, value, onChange, label) {
   const s = el("select", { "aria-label": label });
   options.forEach(([v, text]) => { const o = el("option", { value: String(v) }, text); if (String(v) === String(value)) o.selected = true; s.append(o); });
@@ -1526,7 +1536,7 @@ function conditionRow(r, c, j) {
     row.append(value, el("span", {}, unitOf(c.metric)), select([["above", "이상"], ["below", "이하"]], c.op, set("op"), "이상 또는 이하"));
   } else {
     row.append(
-      select([[1, "직전 거래일"], [5, "직전 5거래일 평균"], [10, "직전 10거래일 평균"], [20, "직전 20거래일 평균"]], c.base_days, set("base_days", Number), "기준"),
+      select(dayOptions([1, 6, 12, 18], c.base_days).map(([n, t]) => [n, n === 1 ? t : `${t} 평균`]), c.base_days, set("base_days", Number), "기준"),
       select([["up", "상승"], ["down", "하락"], ["both", "상승·하락"]], c.direction, set("direction"), "방향"),
       value,
       select([["pct", "%"], ["abs", unitOf(c.metric)], ["ratio", "배"]], c.unit, (v) => {
@@ -1701,7 +1711,7 @@ function renderAuto() {
       numberInput(a.price.pct, (v) => { a.price.pct = v; changeDraft(); }, "가격 변동률", "1"), "% 이상 · 강도",
       numberInput(a.price.strength, (v) => { a.price.strength = v; changeDraft(); }, "가격 강도", "0.5"));
   }
-  line("평소 기준", select([[5, "직전 5거래일"], [7, "직전 7거래일"], [10, "직전 10거래일"], [15, "직전 15거래일"], [20, "직전 20거래일"]],
+  line("평소 기준", select(dayOptions([6, 12, 18], a.window),
     a.window, (v) => { a.window = Number(v); changeDraft(); }, "평소 기준"));
   settings.append(watchList(a));
   settings.append(el("div", { class: "says", id: "autoSays" }, describeAuto(a)));
@@ -1848,7 +1858,7 @@ const HELP = {
     </ul>
     <p><b>예시</b></p>
     <ul>
-      <li>방어 입하량이 평소(직전 5거래일 평균) 500kg인데 오늘 1,000kg → 입하량 · 변화 · 직전 5거래일 평균 · 상승 · <b>2 배</b></li>
+      <li>방어 입하량이 평소(직전 1주 평균) 500kg인데 오늘 1,000kg → 입하량 · 변화 · 직전 1주 (6거래일) 평균 · 상승 · <b>2 배</b></li>
       <li>물량이 몰리면서 값이 빠진 날 → 위 조건 <b>그리고</b> 평균가 · 변화 · 직전 거래일 · 하락 · 10 %</li>
       <li>넙치를 싸게 살 기회 → 고가 · 수준 · 25,000 원 · 이하</li>
     </ul>

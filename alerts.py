@@ -78,7 +78,7 @@ WATCH_IDS = [watch_id(s, k) for s, k in WATCH_LIST]
 AUTO_DEFAULT = {
     "enabled": True,
     "mode": "both",
-    "window": 10,      # 평소 기준: 직전 N거래일
+    "window": 12,      # 평소 기준: 직전 N거래일(경매가 월~토라 2주 = 12거래일)
     "off": [],         # 끈 기본 감시 어종(WATCH_IDS 중)
     "extra": [],       # 더 감시할 어종(공식 표기, 활어)
     "volume": {"ratio": 1.5, "min_kg": 300, "strength": 1},

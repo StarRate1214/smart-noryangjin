@@ -93,7 +93,8 @@ def shop_prices(date):
         items, _, _ = shops.parse_message(text)
         rows += [{"date": date, "ts": f"{date}T09:00:00+09:00", "shop": shop, **i} for i in items]
     notices = [{"date": date, "ts": f"{date}T09:00:00+09:00", "shop": "가게가", "notes": ["작업비는 마리당"]}]
-    return {"updated": date, "items": rows, "notices": notices, "unparsed": []}
+    received = {"가게가": f"{date}T09:00:00+09:00", "가게나": f"{date}T11:30:00+09:00"}
+    return {"updated": date, "received": received, "items": rows, "notices": notices, "unparsed": []}
 
 
 @pytest.fixture(params=["sample", "real"])
@@ -187,6 +188,7 @@ def test_weekly_table(page, site):
 
 
 def test_row_click_opens_species_chart(page, site):
+    page.click("#tab-week")  # 처음 열면 오늘 추천 탭이 보인다
     official = "줄돔" if site["kind"] == "real" else "넙치"
     row = page.locator(f'#weekTable tbody tr[data-species="{official}"]').first
     row.click()
@@ -421,6 +423,7 @@ def test_zoom_buttons_narrow_range_and_rescale(page):
 
 
 def test_week_table_modes_add_and_remove_species(page):
+    page.click("#tab-week")  # 처음 열면 오늘 추천 탭이 보인다
     page.select_option("#weekMode", "top30")
     rows = page.locator("#weekTable tbody tr")
     assert 0 < rows.count() <= 30
@@ -453,6 +456,7 @@ def add_and_remove(page, target, base):
 
 
 def test_week_table_state_switch(page):
+    page.click("#tab-week")  # 처음 열면 오늘 추천 탭이 보인다
     page.locator("#weekStates .chip", has_text="선어").click()
     assert "선어" in page.inner_text("#weekTitle")
     page.locator("#weekStates .chip", has_text="전체").click()
@@ -870,6 +874,7 @@ def test_level_cards_compare_average_and_high(page, site):
 
 
 def test_week_table_shows_one_day_on_phone(page):
+    page.click("#tab-week")  # 처음 열면 오늘 추천 탭이 보인다
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_function("document.querySelectorAll('#weekTable thead th').length === 5")
     heads = page.locator("#weekTable thead th").all_inner_texts()
@@ -1040,3 +1045,25 @@ def test_shop_prices_by_shop_view(page):
     page.click("#tab-shops")
     page.wait_for_selector("#shopList .shop-group")
     assert page.locator("#shopModes .chip[aria-pressed=true]").inner_text() == "가게별"
+
+
+def test_shop_prices_show_sync_time(page):
+    page.click("#tab-shops")
+    page.wait_for_selector("#shopList .shop-group")
+    sync = page.inner_text("#shopSync")
+    assert re.search(r"마지막 수집 \d+/\d+\(.\) 11:30 \(", sync)
+    assert "페이지 반영" in sync  # 파일을 받은 응답의 Last-Modified
+    assert "새 시세표가 없습니다" in sync  # 테스트 자료는 고정된 지난 날짜라 오래된 것으로 보인다
+    page.locator("#shopModes .chip", has_text="가게별").click()
+    heads = page.locator("#shopList .shop-group h3").all_inner_texts()
+    assert any("11:30 마지막 수집" in h for h in heads)
+
+
+def test_first_visit_opens_today_tab_and_tab_order(page):
+    tabs = page.locator("nav button").all_inner_texts()
+    assert tabs == ["오늘 추천", "제철 추천", "주간 경락량", "어종별 시세", "가게 시세", "계산기", "알림 설정"]
+    assert page.get_attribute("#tab-today", "aria-selected") == "true" and not page.is_hidden("#view-today")
+    page.click("#tab-price")
+    page.reload()
+    page.wait_for_selector("#weekTable tbody tr", state="attached")
+    assert not page.is_hidden("#view-price")  # 다음부터는 마지막에 연 탭

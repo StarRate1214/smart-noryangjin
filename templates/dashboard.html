@@ -323,6 +323,8 @@
   .tag.sold { background: #f1f3f5; color: var(--muted); }
   #shopNotices ul, .shop-own-notes ul { margin: 6px 0 0; padding-left: 18px; font-size: .85rem; }
   .shop-own-notes { margin-top: 6px; font-size: .85rem; color: var(--muted); }
+  .shop-sync { margin: 2px 0 6px; }
+  .shop-sync .bad { font-weight: 600; }
   #weekdayPlot { height: 260px; }
   .json { background: var(--cream); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; max-height: 220px; }
 </style>
@@ -335,11 +337,11 @@
       <button type="button" class="refresh" id="refreshOpen" title="지금 시세를 다시 받아 페이지를 갱신합니다">↻ 지금 업데이트</button>
     </div>
     <nav role="tablist">
-      <button type="button" role="tab" id="tab-week" aria-selected="true" data-view="week">주간 경락량</button>
-      <button type="button" role="tab" id="tab-today" aria-selected="false" data-view="today">오늘 추천</button>
+      <button type="button" role="tab" id="tab-today" aria-selected="true" data-view="today">오늘 추천</button>
+      <button type="button" role="tab" id="tab-season" aria-selected="false" data-view="season">제철 추천</button>
+      <button type="button" role="tab" id="tab-week" aria-selected="false" data-view="week">주간 경락량</button>
       <button type="button" role="tab" id="tab-price" aria-selected="false" data-view="price">어종별 시세</button>
       <button type="button" role="tab" id="tab-shops" aria-selected="false" data-view="shops">가게 시세</button>
-      <button type="button" role="tab" id="tab-season" aria-selected="false" data-view="season">제철 추천</button>
       <button type="button" role="tab" id="tab-calc" aria-selected="false" data-view="calc">계산기</button>
       <button type="button" role="tab" id="tab-alert" aria-selected="false" data-view="alert">알림 설정</button>
     </nav>
@@ -349,7 +351,7 @@
 <main>
   <div class="notice" id="notice" hidden>현재 표시된 값은 화면 확인용 <b>샘플 데이터</b>입니다. 실제 시세가 아닙니다.</div>
 
-  <section id="view-week" role="tabpanel" aria-labelledby="tab-week">
+  <section id="view-week" role="tabpanel" aria-labelledby="tab-week" hidden>
     <div class="panel">
       <div class="week-head">
         <h2 id="weekTitle">노량진 활어 경락량</h2>
@@ -385,7 +387,7 @@
     </div>
   </section>
 
-  <section id="view-today" role="tabpanel" aria-labelledby="tab-today" hidden>
+  <section id="view-today" role="tabpanel" aria-labelledby="tab-today">
     <div class="panel">
       <div class="week-head">
         <h2 id="todayTitle">오늘 추천</h2>
@@ -470,6 +472,7 @@
         <span class="pill now" id="shopDate"></span>
         <button type="button" class="step" id="shopNext" aria-label="다음 날짜">›</button>
       </div>
+      <p class="hint shop-sync" id="shopSync"></p>
       <div class="group"><span class="group-label">보기</span><div class="chips" id="shopModes"></div></div>
       <div class="group"><span class="group-label" id="shopFilterLabel">어종</span><div class="chips" id="shopSpecies"></div></div>
       <div id="shopList" role="status"></div>
@@ -648,6 +651,7 @@ function showView(name) {
   document.querySelectorAll("main > section[role=tabpanel]").forEach((sec) => { sec.hidden = sec.id !== `view-${name}`; });
   save("nr.view", name);
   if (name === "price") updatePrice();
+  if (name === "week") renderWeek();  // 숨긴 채 그린 표는 폭을 몰라 요일 열 수가 맞지 않는다
   if (name === "shops" || name === "calc") loadShops();
 }
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
@@ -914,9 +918,8 @@ if (window.ResizeObserver) {
   new ResizeObserver(([entry]) => {
     const w = Math.round(entry.contentRect.width);
     if (!w || Math.abs(w - lastWidth) < 8) return;
-    const first = !lastWidth;
+    // 처음 잡힌 폭도 다시 맞춘다: 첫 화면이 다른 탭이면 표는 숨긴 채(폭 0) 그려져 있다
     lastWidth = w;
-    if (first) return;
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(renderWeek);
   }).observe(document.getElementById("weekTable").parentElement);
@@ -2230,6 +2233,33 @@ function renderSeason() {
 // 수집폰이 모은 가게 시세표를 shops.py 가 해석한 결과(data/shops/prices.json). 탭을 처음 열 때 불러온다
 let SHOPS = null;
 let shopsState = "idle";  // idle | loading | ready | failed
+let shopsModified = null;
+// 수집 시각 표시: '12/13(일) 21:03 (3시간 전)'
+const SHOP_STALE_HOURS = 24;  // 이보다 오래 새 시세표가 없으면 수집폰을 확인하라고 알린다
+function whenText(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  const k = new Date(d.getTime() + (9 * 60 + d.getTimezoneOffset()) * 60000);  // KST 로 보인다
+  const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  const ago = mins < 1 ? "방금" : mins < 60 ? `${mins}분 전` : mins < 48 * 60 ? `${Math.round(mins / 60)}시간 전` : `${Math.round(mins / 1440)}일 전`;
+  return `${k.getMonth() + 1}/${k.getDate()}(${"일월화수목금토"[k.getDay()]}) ` +
+    `${String(k.getHours()).padStart(2, "0")}:${String(k.getMinutes()).padStart(2, "0")} (${ago})`;
+}
+function renderShopSync() {
+  const box = document.getElementById("shopSync");
+  box.replaceChildren();
+  if (shopsState !== "ready") return;
+  const got = Object.values(SHOPS.received || {});
+  const last = got.length ? got.reduce((a, b) => (a > b ? a : b)) :
+    (SHOPS.items || []).reduce((t, i) => (i.ts > t ? i.ts : t), "");
+  if (last) {
+    box.append(el("span", {}, `마지막 수집 ${whenText(last)}`));
+    if (Date.now() - new Date(last).getTime() > SHOP_STALE_HOURS * 3600000) {
+      box.append(el("br"), el("span", { class: "bad" }, `${SHOP_STALE_HOURS}시간 넘게 새 시세표가 없습니다. 수집폰이 켜져 있는지 확인하세요.`));
+    }
+  }
+  if (shopsModified) box.append(last ? el("span", {}, " · ") : "", el("span", {}, `페이지 반영 ${whenText(shopsModified)}`));
+}
 const shopView = { date: null, species: load("nr.shopSpecies", ""), shop: load("nr.shopShop", ""),
                    mode: load("nr.shopMode", "species") === "shop" ? "shop" : "species" };
 function loadShops() {
@@ -2237,7 +2267,11 @@ function loadShops() {
   shopsState = "loading";
   renderShops();
   fetch("data/shops/prices.json", { cache: "no-cache" })
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+    .then((res) => {
+      if (!res.ok) return Promise.reject(new Error(res.status));
+      shopsModified = res.headers.get("Last-Modified");  // 페이지(GitHub Pages)에 반영된 시각
+      return res.json();
+    })
     .then((d) => { SHOPS = d; shopsState = "ready"; })
     .catch(() => { shopsState = "failed"; })
     .finally(() => { renderShops(); fillShopSelects(); });
@@ -2387,6 +2421,7 @@ function renderShops() {
   dateBox.textContent = `${md(shopView.date)}(${"일월화수목금토"[toDate(shopView.date).getDay()]})`;
   document.getElementById("shopPrev").disabled = at <= 0;
   document.getElementById("shopNext").disabled = at >= dates.length - 1;
+  renderShopSync();
   const items = shopItemsOn(shopView.date);
   const modes = document.getElementById("shopModes");
   const pickMode = (v) => { shopView.mode = v; save("nr.shopMode", v); renderShops(); };
@@ -2447,11 +2482,13 @@ function renderShopsByShop(items, chips, list, notes) {
       shopName(a).localeCompare(shopName(b), "ko") || !!a.sold_out - !!b.sold_out || a.price - b.price);
     const open = rows.filter((i) => !i.sold_out).length;
     const first = rows.reduce((t, i) => (i.ts && (!t || i.ts < t) ? i.ts : t), "");
+    const got = (SHOPS.received || {})[n];
     const box = el("div", { class: "shop-group" });
     const ul = el("ul", { class: "shop-items" });
     rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && sellers[shopName(i)].size > 1 && i.price === low[shopName(i)], true)));
     box.append(el("h3", {}, `${n} · ${rows.length}품목${open < rows.length ? ` (완판 ${rows.length - open})` : ""}` +
-      (hhmm(first) ? ` · ${hhmm(first)} 올림` : "")), ul);
+      (hhmm(first) ? ` · ${hhmm(first)} 처음 올림` : "") +
+      (got && got.slice(0, 10) === shopView.date && got !== first ? ` · ${hhmm(got)} 마지막 수집` : "")), ul);
     const own = notes.filter((x) => x.shop === n).flatMap((x) => x.notes);
     if (own.length) {
       const d = el("details", { class: "shop-own-notes" });
@@ -2936,7 +2973,8 @@ document.getElementById("todayNext").addEventListener("click", () => {
 });
 renderToday();
 renderCalc();
-if (!openFromHash()) showView(["today", "price", "shops", "season", "calc", "alert"].includes(load("nr.view", "week")) ? load("nr.view", "week") : "week");
+// 처음 들어오면 첫 탭(오늘 추천), 다음부터는 마지막에 연 탭
+if (!openFromHash()) showView(["week", "today", "price", "shops", "season", "calc", "alert"].includes(load("nr.view", "today")) ? load("nr.view", "today") : "today");
 </script>
 </body>
 </html>

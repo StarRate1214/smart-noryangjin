@@ -56,13 +56,14 @@
   .unit { color: var(--muted); font-size: .82rem; }
   .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--line); }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  table.wide { min-width: 720px; }
+  table.wide { min-width: 640px; }
   /* 좁은 화면의 주간 표: 어종 열을 왼쪽에 고정하고 글자·여백을 줄인다 */
   #weekTable th:first-child, #weekTable td:first-child { position: sticky; left: 0; z-index: 1; }
-  #weekTable.compact th, #weekTable.compact td { padding: 7px 8px; font-size: .84rem; }
-  #weekTable.compact td:first-child { white-space: normal; min-width: 6em; max-width: 9em; }
+  #weekTable.compact th, #weekTable.compact td { padding: 6px 5px; font-size: .8rem; }
+  #weekTable.compact thead th { white-space: pre-line; line-height: 1.25; }
+  #weekTable.compact td:first-child, #weekTable.compact th:first-child { white-space: normal; min-width: 5.5em; max-width: 8em; padding-left: 8px; }
+  #weekTable.compact .tag { margin-left: 0; }
   #weekTable.compact .delta { min-width: 0; padding: 2px 6px; }
-  #weekTable.compact.wide { min-width: 640px; }
   th, td { padding: 8px 12px; text-align: right; white-space: nowrap; font-size: .9rem; }
   thead th { background: var(--navy); color: #fff; font-weight: 600; }
   thead th.sum { color: var(--mint); }
@@ -72,6 +73,7 @@
   tbody tr { cursor: pointer; }
   tbody tr:hover td { background: #eef5f4; }
   td.zero { color: #b8b3a6; }
+  td.ya { color: #868E96; }
   td.sum { color: var(--navy); font-weight: 700; }
   tfoot td { background: var(--navy); color: #fff; font-weight: 700; }
   .tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 6px; font-size: .74rem;
@@ -357,7 +359,7 @@
       </div>
       <div class="table-wrap"><table id="weekTable"></table></div>
       <p class="foot">경락량은 공식 홈페이지 어종별 경락시세의 활어 낙찰 수량(포장 단위는 중량으로 환산)을 합한 값이라, 시장이 발표하는 입하량과는 조금 다릅니다.
-        한 주는 경매가 열리는 월~토입니다. 비교 기준은 전주 합계이고, 이번 주가 덜 끝났으면 전주도 같은 요일까지만 더합니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
+        한 주는 경매가 열리는 월~토입니다. '작년 같은 주'는 52주 전 같은 요일들의 합계입니다(자료가 없는 주는 —). 비교 기준은 전주 합계이고, 이번 주가 덜 끝났으면 전주도 같은 요일까지만 더합니다. 공식 표기가 다른 어종은 숭어=감숭어, 돌돔=줄돔, 황전어=전어, 킹크랩=왕게로 모았습니다. 자연산·양식, 국산·수입은 산지로 나눴습니다(양식: 넙치 제주도, 참돔 일본·통영, 농어 중국 / 수입: 해외 산지).
         '표시 어종'에서 경락량 상위 30·50종이나 전체 어종을 볼 수 있고, '어종 추가'로 원하는 어종 행을 붙일 수 있습니다(×로 삭제, 이 브라우저에 저장).
         행을 누르면 그 어종의 시세 차트로 이동합니다.</p>
     </div>
@@ -403,7 +405,7 @@
       <div class="group"><span class="group-label">표시</span><div class="chips" id="series"></div></div>
       <p class="hint">★를 누르면 즐겨찾는 어종이 맨 앞에 옵니다(이 브라우저에만 저장). 산지·규격 칩은 한 번 누르면 포함, 한 번 더 누르면 제외(취소선), 세 번째에 해제됩니다. 숫자는 최근 거래 건수입니다. 가격은 kg 단위 거래 기준이고, 평균가는 거래 수량으로 가중한 값입니다. '표시'의 선택박스로 그래프 항목을 켜고 끌 수 있습니다.
         가성비 구간은 평균가(수량 가중)에서 고가까지의 60~80% 지점입니다. 너무 싼 물건은 원물 상태가 나쁘므로 평균가보다 위, 고가 가까이에 두며, 저가선 아래로는 내려가지 않습니다.
-        '작년 같은 시기'는 1년 전 같은 날짜(없으면 앞뒤 3일 안의 가장 가까운 거래일)의 평균가이고, '직전 3개월 평균'은 최근 거래일 앞 3개월의 수량 가중 평균가입니다.
+        '작년 같은 주'는 52주 전 같은 요일(없으면 앞뒤 3일 안의 가장 가까운 거래일)의 평균가이고, '직전 3개월 평균'은 최근 거래일 앞 3개월의 수량 가중 평균가입니다.
         두 비교선과 '가격 수준' 카드(평균가·고가)는 어종과 상태(활어·선어)만 맞춰 계산하며, 산지·규격 필터는 적용하지 않습니다.
         그래프는 위의 버튼이나 (PC에서) 가로로 드래그해 확대하고, 더블클릭하면 전체 보기로 돌아갑니다.</p>
     </div>
@@ -577,7 +579,7 @@ const SERIES = [
   ["avg", "평균가", "border-color:#F08C00"],
   ["low", "저가", "border-color:#1C7ED6"],
   ["band", "가성비 구간", "background:rgba(112,72,232,.25);border:1px dashed #7048E8", "box"],
-  ["yoy", "작년 같은 시기", "border-color:#868E96;border-top-style:dashed"],
+  ["yoy", "작년 같은 주", "border-color:#868E96;border-top-style:dashed"],
   ["m3", "직전 3개월 평균", "border-color:#2B8A3E;border-top-style:dashed"],
   ["volume", "경락량", "background:#66A3BF", "box"],
 ];
@@ -625,8 +627,18 @@ const week = {
   extra: load("nr.weekExtra", []).filter((s) => DATA.species.includes(s)),
   day: load("nr.weekDay", "auto"),  // 좁은 화면에서 보일 요일 열: "auto"(마지막 거래일) | "all" | 날짜 순번(0=월)
 };
-// 표 영역이 이보다 좁으면 요일 열을 하나만 보이고 요일 칩으로 고르게 한다
-const WEEK_COMPACT_PX = 640;
+// 표가 화면 폭에 다 들어가지 않으면(넘치면) 요일 열을 하나만 보이고 요일 칩으로 고르게 한다
+// 넘치면 요일 열 수를 하나씩 줄여(고른 요일에서 끝나게) 들어가는 만큼만 보인다
+function renderWeek() {
+  const wrap = document.getElementById("weekTable").parentElement;
+  const overflows = () => wrap.clientWidth && wrap.scrollWidth > wrap.clientWidth + 1;
+  drawWeek(0);
+  if (!overflows()) return;
+  for (let k = block(weekEnd).length - 1; k >= 1; k--) {
+    drawWeek(k);
+    if (week.day === "all" || !overflows()) return;
+  }
+}
 const WEEK_MODES = { base: 0, top30: 30, top50: 50, all: Infinity };
 if (!(week.mode in WEEK_MODES)) week.mode = "base";
 // 영업일은 상태와 관계없이 거래가 있었던 날로 정한다
@@ -641,6 +653,24 @@ function buildVolumeIndex() {
   });
 }
 buildVolumeIndex();
+// 작년 같은 주(52주 전 같은 요일)의 경락량. 데이터: pipeline.year_ago_volumes
+const YA = DATA.yearAgo || { from: null, to: null, dates: [], species: [], rows: [] };
+let yaIndex = new Map();
+function buildYearAgoIndex() {
+  yaIndex = new Map();
+  YA.rows.forEach(([di, si, kind, state, v]) => {
+    if (week.state && state !== week.state) return;
+    const key = `${YA.species[si]}|${kind}|${YA.dates[di]}`;
+    yaIndex.set(key, (yaIndex.get(key) || 0) + v);
+  });
+}
+buildYearAgoIndex();
+const yearAgoOf = (species, kind, date) => {
+  if (kind) return yaIndex.get(`${species}|${kind}|${date}`) || 0;
+  let sum = 0;
+  yaIndex.forEach((v, k) => { if (k.startsWith(species + "|") && k.endsWith("|" + date)) sum += v; });
+  return sum;
+};
 const volumeOf = (species, kind, date) => {
   if (kind) return volumeIndex.get(`${species}|${kind}|${date}`) || 0;
   // 구분이 없는 행은 그 어종의 모든 구분을 더한다
@@ -707,7 +737,7 @@ function renderWeekTools() {
   const states = document.getElementById("weekStates");
   states.replaceChildren();
   STATES.forEach(([value, label]) => states.append(chip(label, week.state === value, () => {
-    week.state = value; save("nr.weekState", value); buildVolumeIndex(); renderWeek();
+    week.state = value; save("nr.weekState", value); buildVolumeIndex(); buildYearAgoIndex(); renderWeek();
   })));
   document.getElementById("weekMode").value = week.mode;
   const stateLabel = STATES.find(([v]) => v === week.state)[1];
@@ -742,7 +772,8 @@ document.getElementById("weekAdd").addEventListener("keydown", (e) => { if (e.ke
 document.getElementById("weekAddList").replaceChildren(
   ...DATA.species.map((s) => el("option", { value: speciesLabel(s) })));
 
-function renderWeek() {
+function drawWeek(fit) {
+  const compact = fit > 0;
   renderWeekTools();
   const days = block(weekEnd);
   // 이번 주가 아직 덜 끝났으면 전주도 같은 요일까지만 더해 비교한다
@@ -763,38 +794,43 @@ function renderWeek() {
     prev.length ? `전주 ${prev.length}거래일 (${rangeLabel(prev)}) 비교` : "비교할 이전 기록 없음";
 
   // 좁은 화면: 요일 칩으로 한 날(또는 전체)만 보이고, 어종 열은 왼쪽에 고정한다
-  const wrap = table.parentElement;
-  const compact = wrap.clientWidth > 0 && wrap.clientWidth < WEEK_COMPACT_PX;
   const dayChips = document.getElementById("weekDays");
   dayChips.closest(".tool").hidden = !compact;
   const dowOf = (d) => (toDate(d).getDay() + 6) % 7;
   let shown = days.map((d, i) => i);
   if (compact) {
     if (week.day !== "all") {
-      const idx = week.day === "auto" ? -1 : days.findIndex((d) => dowOf(d) === week.day);
-      shown = [idx < 0 ? days.length - 1 : idx];  // 그 요일이 없는 주(휴장)는 마지막 거래일
+      let idx = week.day === "auto" ? -1 : days.findIndex((d) => dowOf(d) === week.day);
+      if (idx < 0) idx = days.length - 1;  // 그 요일이 없는 주(휴장)는 마지막 거래일
+      const start = Math.max(0, Math.min(idx - fit + 1, days.length - fit));
+      shown = shown.slice(start, start + fit);
     }
     dayChips.replaceChildren(
-      ...days.map((d, i) => chip(`${WEEKDAY[toDate(d).getDay()]} ${toDate(d).getDate()}`, shown.length === 1 && shown[0] === i, () => {
+      ...days.map((d, i) => chip(`${WEEKDAY[toDate(d).getDay()]} ${toDate(d).getDate()}`, week.day !== "all" && shown.includes(i), () => {
         week.day = dowOf(d); save("nr.weekDay", week.day); renderWeek();
       })),
       chip("전체", week.day === "all", () => { week.day = "all"; save("nr.weekDay", "all"); renderWeek(); }));
   }
   table.classList.toggle("compact", compact);
-  table.classList.toggle("wide", !compact || shown.length > 1);
+  table.classList.toggle("wide", compact && shown.length > 1);
 
   const head = el("tr");
   head.append(el("th", {}, "어종"));
-  shown.forEach((i) => head.append(el("th", {}, `${md(days[i])}(${WEEKDAY[toDate(days[i]).getDay()]})`)));
-  head.append(el("th", { class: "sum" }, "합계"), el("th", {}, "전주 대비"));
+  shown.forEach((i) => head.append(el("th", {}, `${md(days[i])}${compact ? "\n" : ""}(${WEEKDAY[toDate(days[i]).getDay()]})`)));
+  // 작년 같은 주: 이번 주에 보이는 거래일을 52주(364일) 앞당긴 같은 요일들의 합계
+  const yaDays = days.map((d) => shiftDate(d, -364));
+  const hasYA = !!YA.from && yaDays[0] >= YA.from && yaDays[yaDays.length - 1] <= YA.to;
+  head.append(el("th", { class: "sum" }, "합계"), el("th", { title: "전주 대비" }, compact ? "전주" : "전주 대비"),
+    el("th", { title: "작년 같은 주: 52주 전 같은 요일들의 합계" }, compact ? "작년" : "작년 같은 주"));
   table.appendChild(el("thead")).append(head);
 
   const body = table.appendChild(el("tbody"));
   const colTotals = days.map(() => 0);
-  let total = 0, prevTotal = 0;
+  let total = 0, prevTotal = 0, yaTotal = 0;
+  const yaCell = (v) => el("td", { class: "ya" + (hasYA && !v ? " zero" : "") }, hasYA ? fmt(v) : "—");
   const rows = weekRows(days);
   if (!rows.length) {
-    body.append(el("tr")).append(el("td", { colspan: shown.length + 3 }, "이 기간에 거래된 어종이 없습니다."));
+    body.append(el("tr")).append(el("td", { colspan: shown.length + 4 }, "이 기간에 거래된 어종이 없습니다."));
   }
   rows.forEach(([label, species, kind, removable, rank]) => {
     const tr = el("tr", { title: `${label} 시세 보기`, "data-species": species });
@@ -820,7 +856,9 @@ function renderWeek() {
     });
     const prevSum = prev.reduce((s, d) => s + volumeOf(species, kind, d), 0);
     total += sum; prevTotal += prevSum;
-    tr.append(el("td", { class: "sum" }, fmt(sum)), deltaCell(sum - prevSum, prev.length > 0));
+    const ya = yaDays.reduce((s, d) => s + yearAgoOf(species, kind, d), 0);
+    yaTotal += ya;
+    tr.append(el("td", { class: "sum" }, fmt(sum)), deltaCell(sum - prevSum, prev.length > 0), yaCell(ya));
     tr.addEventListener("click", () => openSpecies(species, kind));
     body.append(tr);
   });
@@ -828,20 +866,22 @@ function renderWeek() {
   const foot = el("tr");
   foot.append(el("td", {}, "합계"));
   shown.forEach((i) => foot.append(el("td", {}, fmt(colTotals[i]))));
-  foot.append(el("td", {}, fmt(total)), deltaCell(total - prevTotal, prev.length > 0));
+  foot.append(el("td", {}, fmt(total)), deltaCell(total - prevTotal, prev.length > 0), el("td", { class: "ya" }, hasYA ? fmt(yaTotal) : "—"));
   table.appendChild(el("tfoot")).append(foot);
 }
 
 document.getElementById("weekPrev").addEventListener("click", () => { weekEnd -= block(weekEnd).length; renderWeek(); });
-// 화면 폭이 바뀌어 표 모양(넓게/좁게)이 달라질 때만 다시 그린다
+// 화면 폭이 바뀌면(휴대폰 회전, 폴더블 펼침 등) 표가 들어가는지 다시 재서 그린다
 if (window.ResizeObserver) {
-  let lastCompact = null;
+  let lastWidth = 0, pending = 0;
   new ResizeObserver(([entry]) => {
-    const w = entry.contentRect.width;
-    if (!w) return;
-    const compact = w < WEEK_COMPACT_PX;
-    if (lastCompact !== null && compact !== lastCompact) renderWeek();
-    lastCompact = compact;
+    const w = Math.round(entry.contentRect.width);
+    if (!w || Math.abs(w - lastWidth) < 8) return;
+    const first = !lastWidth;
+    lastWidth = w;
+    if (first) return;
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(renderWeek);
   }).observe(document.getElementById("weekTable").parentElement);
 }
 document.getElementById("weekNext").addEventListener("click", () => {
@@ -1158,7 +1198,7 @@ function dailySeries() {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/* ------------------------------------------------------------------ 비교 기준(작년 같은 시기, 직전 3개월) */
+/* ------------------------------------------------------------------ 비교 기준(작년 같은 주, 직전 3개월) */
 // DATA.ref 는 '어종|상태'별 일별 요약이다: [날짜 번호, 평균가, 고가, 저가, 가중 수량, 경락량]
 const REF = DATA.ref || { dates: [], series: {} };
 
@@ -1215,7 +1255,7 @@ function referenceStats(metric = "avg") {
 function yearAgoSeries(chartDays, refs) {
   const byDate = new Map(refs.map((d) => [d.date, d]));
   return chartDays.map((d) => {
-    const base = addMonths(d.date, -12);
+    const base = shiftDate(d.date, -364);  // 52주 전 같은 요일
     for (const n of [0, -1, 1, -2, 2, -3, 3]) {
       const hit = byDate.get(shiftDate(base, n));
       if (hit) return hit;
@@ -1327,10 +1367,10 @@ function renderChart(days) {
       hovertemplate: "평균가 %{y:,.0f}원 (수량 가중)<extra></extra>" }),
     line("low", "저가", low, { color: STOCK.low, width: 2 }, {
       customdata: days.map((d) => where(d.bottom)), hovertemplate: "저가 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
-    line("yoy", "작년 같은 시기 평균가", yoy, { color: REF_COLOR.yoy, width: 2, dash: "dash" }, {
+    line("yoy", "작년 같은 주 평균가", yoy, { color: REF_COLOR.yoy, width: 2, dash: "dash" }, {
       marker: { size: 5, color: REF_COLOR.yoy },
       customdata: ago.map((r) => (r ? r.date.replaceAll("-", ".") : "")),
-      hovertemplate: "작년 같은 시기 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
+      hovertemplate: "작년 같은 주 %{y:,.0f}원 (%{customdata})<extra></extra>" }),
     { x, y: m3, yaxis: "y", mode: "lines", visible: on("m3"), name: `직전 ${DATA.refMonths}개월 평균가`,
       line: { color: REF_COLOR.m3, width: 2, dash: "dashdot" },
       hovertemplate: `직전 ${DATA.refMonths}개월 평균 %{y:,.0f}원<extra></extra>` },

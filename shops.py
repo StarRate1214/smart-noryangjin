@@ -409,12 +409,15 @@ def build(today=None, allow_api=False):
     today = today or datetime.datetime.now(KST).date()
     since = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
     seen, groups, rows, notices, unparsed = set(), {}, [], [], []
+    received = {}  # 가게별로 수집폰이 마지막으로 메시지를 올린 시각(같은 내용을 다시 올린 것도 센다)
     for msg in sorted(read_inbox(since), key=lambda m: m.get("ts", "")):
+        if TEST_NAME.search(msg.get("shop", "")) or TEST_NAME.search(msg.get("room", "")):
+            continue  # 수집폰을 시험할 때 올린 메시지
+        if msg.get("shop") and msg.get("ts"):
+            received[msg["shop"]] = max(received.get(msg["shop"], ""), msg["ts"])
         key = msg.get("hash") or (msg.get("shop"), msg.get("text"))
         if key in seen or not msg.get("text"):
             continue
-        if TEST_NAME.search(msg.get("shop", "")) or TEST_NAME.search(msg.get("room", "")):
-            continue  # 수집폰을 시험할 때 올린 메시지
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
         items, notes, bad = parse_message(msg["text"])
@@ -426,7 +429,8 @@ def build(today=None, allow_api=False):
         if notes:
             notices.append({"date": date, "ts": ts, "shop": shop, "notes": notes})
         unparsed += [{"ts": ts, "shop": shop, "line": line} for line in bad]
-    return {"updated": today.isoformat(), "items": rows, "notices": notices, "unparsed": unparsed}
+    return {"updated": today.isoformat(), "received": dict(sorted(received.items())),
+            "items": rows, "notices": notices, "unparsed": unparsed}
 
 
 def main():

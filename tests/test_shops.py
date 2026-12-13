@@ -109,7 +109,9 @@ def test_build_skips_test_messages(tmp_path, monkeypatch):
     text = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)
     (inbox / "2026-12-13.jsonl").write_text(text, encoding="utf-8")
     monkeypatch.setattr(shops, "INBOX_DIR", inbox)
-    assert {i["shop"] for i in shops.build(datetime.date(2026, 12, 13))["items"]} == {"가게A"}
+    data = shops.build(datetime.date(2026, 12, 13))
+    assert {i["shop"] for i in data["items"]} == {"가게A"}
+    assert data["received"] == {"가게A": "2026-12-13T09:00:00+09:00"}  # 시험 메시지는 수집 시각에서도 뺀다
 
 
 def test_build_dedupes_and_keeps_recent(tmp_path, monkeypatch):

@@ -195,7 +195,7 @@ def test_auto_alert_text_names_both_hits():
     fired = alerts.evaluate({"auto": {}, "rules": []}, {"부시리|활": auto_series(8500, 1000)}, FROZEN_TODAY.isoformat())
     assert fired[0]["up"] is False
     assert fired[0]["text"].startswith("(활)히라스(부시리) 입하량 1,000kg (+100%, 기준 500kg), 평균가 8,500원 (−15%")
-    rule = "활어 입하량 평소의 1.5배·300kg 이상 증가 그리고 평균가 10% 이상 하락 (직전 10거래일 대비)"
+    rule = "활어 입하량 평소의 1.5배·300kg 이상 증가 그리고 평균가 10% 이상 하락 (직전 12거래일 대비)"
     assert rule in fired[0]["text"]
 
 

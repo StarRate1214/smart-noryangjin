@@ -116,11 +116,16 @@ def number(text):
 
 
 def expected_week_totals(rows):
-    """페이지 스크립트와 같은 방식으로 마지막 5영업일의 열 합계를 계산한다."""
+    """페이지 스크립트와 같은 방식으로 마지막 주(월~토)의 열 합계를 계산한다."""
     every = [dict(zip(pipeline.ROW_FIELDS, r)) for r in rows]
     live = [r for r in every if r["state"] == "활"]
     # 영업일은 상태와 관계없이 거래가 있었던 날이다
-    days = sorted({r["date"] for r in every})[-5:]
+    every_days = sorted({r["date"] for r in every})
+    def monday(d):
+        day = datetime.date.fromisoformat(d)
+        return day - datetime.timedelta(days=day.weekday())
+
+    days = [d for d in every_days if monday(d) == monday(every_days[-1])]
     wanted = {(official, kind) for _, official, kind in pipeline.TABLE_ROWS}
     kinds_by_species = {}
     for s, k in wanted:

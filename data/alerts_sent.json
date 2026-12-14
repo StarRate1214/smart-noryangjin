@@ -75,5 +75,10 @@
  ],
  "2026-12-12": [
   "auto:price|능성어|활|avg"
+ ],
+ "2026-12-14": [
+  "auto:price|방어#수입|활|avg",
+  "auto:price|부시리|활|avg",
+  "auto:price|참돔#자연산|활|avg"
  ]
 }

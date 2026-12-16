@@ -478,6 +478,7 @@
       <div class="group"><span class="group-label" id="shopFilterLabel">어종</span><div class="chips" id="shopSpecies"></div></div>
       <div id="shopTrend" hidden>
         <h3 class="sub-head" id="shopTrendTitle">시세 움직임</h3>
+        <div class="chips" id="shopTrendOrigins"></div>
         <div id="shopTrendPlot"></div>
         <p class="hint" id="shopTrendHint"></p>
       </div>
@@ -2267,7 +2268,8 @@ function renderShopSync() {
   }
 }
 const shopView = { date: null, species: load("nr.shopSpecies", ""), shop: load("nr.shopShop", ""),
-                   mode: load("nr.shopMode", "species") === "shop" ? "shop" : "species" };
+                   mode: load("nr.shopMode", "species") === "shop" ? "shop" : "species",
+                   origin: load("nr.shopOrigin", "") };
 function loadShops() {
   if (shopsState !== "idle") return renderShops();
   shopsState = "loading";
@@ -2307,6 +2309,10 @@ function auctionFor(item) {
 }
 
 const shopName = (i) => (DATA.species.includes(i.species) ? speciesLabel(i.species) : i.name);
+// 같은 어종이라도 국내산·일본산처럼 산지가 다르면 값이 크게 달라 따로 견준다
+const originOf = (i) => i.origin || "산지 모름";
+const originRank = (o) => (ORIGIN_ORDER.includes(o) ? ORIGIN_ORDER.indexOf(o) : ORIGIN_ORDER.length);
+const priceKey = (i) => `${shopName(i)}|${originOf(i)}`;
 const sizeText = (i) => (i.size_min ? (i.size_max && i.size_max !== i.size_min ? `${i.size_min}~${i.size_max}kg` : `${i.size_min}kg`) : "");
 
 // 가게 품목 → 계산기 한 줄에 넣을 값(가격, 크기 가운데 값을 한 마리 무게로)
@@ -2452,14 +2458,19 @@ function renderShopsBySpecies(items, chips, list) {
   chips.append(chip("전체", !shopView.species, () => pickSpecies(""), items.length),
     ...names.map((n) => chip(n, shopView.species === n, () => pickSpecies(n), groups[n].length)));
   (shopView.species ? [shopView.species] : names).forEach((n) => {
-    const rows = groups[n].slice().sort((a, b) => !!a.sold_out - !!b.sold_out || a.price - b.price);
-    const open = rows.filter((i) => !i.sold_out);
-    const low = open.length > 1 ? Math.min(...open.map((i) => i.price)) : null;
-    const box = el("div", { class: "shop-group" });
-    const ul = el("ul", { class: "shop-items" });
-    rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && i.price === low)));
-    box.append(el("h3", {}, `${n} · ${new Set(rows.map((i) => i.shop)).size}곳`), ul);
-    list.append(box);
+    const byOrigin = {};
+    groups[n].forEach((i) => { (byOrigin[originOf(i)] = byOrigin[originOf(i)] || []).push(i); });
+    const origins = Object.keys(byOrigin).sort((a, b) => originRank(a) - originRank(b) || a.localeCompare(b, "ko"));
+    origins.forEach((o) => {
+      const rows = byOrigin[o].slice().sort((a, b) => !!a.sold_out - !!b.sold_out || a.price - b.price);
+      const open = rows.filter((i) => !i.sold_out);
+      const low = open.length > 1 ? Math.min(...open.map((i) => i.price)) : null;
+      const box = el("div", { class: "shop-group" });
+      const ul = el("ul", { class: "shop-items" });
+      rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && i.price === low)));
+      box.append(el("h3", {}, `${n} · ${o} · ${new Set(rows.map((i) => i.shop)).size}곳`), ul);
+      list.append(box);
+    });
   });
 }
 
@@ -2469,15 +2480,32 @@ const TREND_COLORS = ["#3368A0", "#E8590C", "#2B8A3E", "#AE3EC9", "#C92A2A", "#1
 function renderShopTrend(species) {
   const box = document.getElementById("shopTrend");
   const plot = document.getElementById("shopTrendPlot");
-  const rows = species ? (SHOPS.items || []).filter((i) => shopName(i) === species && i.price > 0 &&
+  const all = species ? (SHOPS.items || []).filter((i) => shopName(i) === species && i.price > 0 &&
     !(i.source === "web" && !i.size_min)) : [];
+  // 산지마다 따로 그린다(방어 국내산·일본산을 한 선에 섞지 않게). 고른 산지가 없으면 품목이 가장 많은 산지
+  const count = {};
+  all.forEach((i) => { count[originOf(i)] = (count[originOf(i)] || 0) + 1; });
+  const origins = Object.keys(count).sort((a, b) => originRank(a) - originRank(b) || a.localeCompare(b, "ko"));
+  const origin = origins.includes(shopView.origin) ? shopView.origin
+    : origins.slice().sort((a, b) => count[b] - count[a])[0] || "";
+  const rows = all.filter((i) => originOf(i) === origin);
+  const oc = document.getElementById("shopTrendOrigins");
+  oc.replaceChildren(...(origins.length > 1 ? origins.map((o) => chip(o, o === origin, () => {
+    shopView.origin = o; save("nr.shopOrigin", o); renderShopTrend(species);
+  }, count[o])) : []));
   const dates = [...new Set(rows.map((i) => i.date))].sort();
-  if (!species || dates.length < 2) {
+  if (!species || (dates.length < 2 && origins.length < 2)) {
     box.hidden = true;
     if (window.Plotly) Plotly.purge(plot);
     return;
   }
   box.hidden = false;
+  if (dates.length < 2) {  // 다른 산지 단추는 남겨 둔다
+    if (window.Plotly) Plotly.purge(plot);
+    document.getElementById("shopTrendTitle").textContent = `시세 움직임 (${species} · ${origin})`;
+    document.getElementById("shopTrendHint").textContent = "이 산지는 시세가 하루치뿐이라 선을 그릴 수 없습니다.";
+    return;
+  }
   const shopNames = [...new Set(rows.map((i) => i.shop))].sort((a, b) => a.localeCompare(b, "ko"));
   const traces = shopNames.map((shop, n) => {
     const days = dates.map((d) => {
@@ -2499,8 +2527,12 @@ function renderShopTrend(species) {
     };
   });
   const sp = rows[0].species;
+  // 경락가도 국산·수입으로 나뉜 어종이면 같은 쪽만
+  const mk = new Set(ALL.filter((r) => r.species === sp).map((r) => r.kind));
+  const want = mk.has("국산") || mk.has("수입") ? (origin === "국내산" ? "국산" : "수입") : null;
   const market = DATA.species.includes(sp) ? dates.map((d) => {
-    const day = ALL.filter((r) => r.species === sp && r.state === "활" && PRICED(r) && r.avg > 0 && r.date === d);
+    const day = ALL.filter((r) => r.species === sp && r.state === "활" && PRICED(r) && r.avg > 0 && r.date === d &&
+      (!want || r.kind === want));
     const q = day.reduce((t, r) => t + (r.qty > 0 ? r.qty : 1), 0);
     return q ? Math.round(day.reduce((t, r) => t + r.avg * (r.qty > 0 ? r.qty : 1), 0) / q) : null;
   }) : [];
@@ -2508,7 +2540,7 @@ function renderShopTrend(species) {
     traces.push({ x: dates, y: market, type: "scatter", mode: "lines", name: "경락 평균가(활)", connectgaps: true,
       line: { color: "#868E96", width: 2, dash: "dot" }, hovertemplate: "경락 평균가(활) %{x}<br>%{y:,}원/kg<extra></extra>" });
   }
-  document.getElementById("shopTrendTitle").textContent = `시세 움직임 (${species})`;
+  document.getElementById("shopTrendTitle").textContent = `시세 움직임 (${species} · ${origin})`;
   Plotly.react(plot, traces, {
     paper_bgcolor: "#fff", plot_bgcolor: "#fff", margin: { l: 56, r: 12, t: 30, b: 36 }, hovermode: "closest",
     legend: { orientation: "h", yanchor: "bottom", y: 1.02, xanchor: "center", x: 0.5 },
@@ -2519,8 +2551,8 @@ function renderShopTrend(species) {
     font: { family: "Pretendard, 'Noto Sans KR', sans-serif", color: "#1f2d3d" },
   }, { displayModeBar: false, responsive: true });
   document.getElementById("shopTrendHint").textContent =
-    "가게마다 그날 이 어종의 kg당 최저가(완판 뺀 것)입니다. 크기·등급이 날마다 달라 값이 튈 수 있으니 점에 손을 대 품목을 확인하세요. " +
-    "점선은 같은 날 노량진 경락 평균가(활어, 수량 가중)이고, 세로 점선은 지금 보는 날짜입니다.";
+    "가게마다 그날 이 어종·산지의 kg당 최저가(완판 뺀 것)입니다. 산지가 여럿이면 위 단추로 바꿔 봅니다. 크기·등급이 날마다 달라 값이 튈 수 있으니 점에 손을 대 품목을 확인하세요. " +
+    "점선은 같은 날 노량진 경락 평균가(활어, 수량 가중, 국산·수입이 나뉜 어종은 같은 쪽)이고, 세로 점선은 지금 보는 날짜입니다.";
 }
 
 // 가게별 보기: 가게마다 그날 시세표를 산지 구분 → 어종 순으로 보이고, 그 가게 공지를 카드 아래에 붙인다
@@ -2536,12 +2568,12 @@ function renderShopsByShop(items, chips, list, notes) {
   // 같은 어종을 파는 가게들 중 가장 싼 값(완판 제외)
   const low = {};
   items.filter((i) => !i.sold_out).forEach((i) => {
-    const k = shopName(i);
+    const k = priceKey(i);
     low[k] = low[k] === undefined ? i.price : Math.min(low[k], i.price);
   });
   const sellers = {};
-  items.forEach((i) => { (sellers[shopName(i)] = sellers[shopName(i)] || new Set()).add(i.shop); });
-  const rank = (o) => (ORIGIN_ORDER.includes(o) ? ORIGIN_ORDER.indexOf(o) : ORIGIN_ORDER.length);
+  items.forEach((i) => { (sellers[priceKey(i)] = sellers[priceKey(i)] || new Set()).add(i.shop); });
+  const rank = originRank;
   (shopView.shop ? [shopView.shop] : names).forEach((n) => {
     const rows = groups[n].slice().sort((a, b) => rank(a.origin) - rank(b.origin) ||
       shopName(a).localeCompare(shopName(b), "ko") || !!a.sold_out - !!b.sold_out || a.price - b.price);
@@ -2551,7 +2583,7 @@ function renderShopsByShop(items, chips, list, notes) {
     const chk = ((SHOPS.status && SHOPS.status.checked) || {})[n];  // 바뀐 게 없어도 매시간 확인한 시각
     const box = el("div", { class: "shop-group" });
     const ul = el("ul", { class: "shop-items" });
-    rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && sellers[shopName(i)].size > 1 && i.price === low[shopName(i)], true)));
+    rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && sellers[priceKey(i)].size > 1 && i.price === low[priceKey(i)], true)));
     box.append(el("h3", {}, `${n} · ${rows.length}품목${open < rows.length ? ` (완판 ${rows.length - open})` : ""}` +
       (hhmm(first) ? ` · ${hhmm(first)} 처음 올림` : "") +
       (got && got.slice(0, 10) === shopView.date && got !== first ? ` · ${hhmm(got)} 마지막 수집` : "") +

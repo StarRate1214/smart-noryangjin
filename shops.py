@@ -48,6 +48,11 @@ PRICE = re.compile(
 # '도미3k업다운28000', '감성돔(1.5~1.7k)업28000'처럼 '업·다운' 바로 뒤에 대시 없이 가격을 붙이기도 한다
 DASH_PRICE = re.compile(
     r"(?:(?:업\s*다운|업|다운|엡)\s*[ㅡᅳ\-—–=:]*|[ㅡᅳ\-—–=:]+)\s*(?P<d>\d{4,6}|\d{1,3}(?:,\d{3})+)\s*원?")
+# '방어 23.000원 (8~10kg)'처럼 kg 표시 없이 'N원'만 쓰는 가게(점을 천 단위 구분으로 쓰기도 한다).
+# 1,000원 단위 구분(23.000, 23,000)이나 4~6자리 숫자만 가격으로 본다
+WON_PRICE = re.compile(r"(?<![\d.,])(?P<e>\d{1,3}(?:[.,]\d{3})+|\d{4,6})\s*원(?!\s*/)")
+# 이름 앞의 상품 등급 표시('SSS 광어', 'SS 참돔')
+GRADE = re.compile(r"^(?P<g>S{1,5}\+?|A{1,3})\s+(?=[가-힣])")
 # 'ㅡ350'처럼 끝의 '00'을 빠뜨린 세 자리 가격(35000 의 오타). ×100 으로 읽고 price_fixed 에 남긴다
 DASH_TYPO = re.compile(r"[ㅡᅳ]\s*(?P<d>[1-9]\d{2})(?![\d.,])\s*원?")
 # 괄호 없이 이름에 붙여 쓴 크기: '농어2.8k', '광어. 2.1~2.3k', '도미2.k~2.5k', '붉바리500~400g', '잿방어 3다운'
@@ -175,6 +180,9 @@ def official_species(name):
 def parse_item(line):
     """'방어 (축양) kg 2.3 만원 (8.0-10.0kg)(반/반)' → 품목 하나. 가격이 없으면 None."""
     fixed = None  # 세 자리 오타 가격을 고쳐 읽었으면 '350→35000'
+    grade = GRADE.match(line)
+    if grade:
+        line = line[grade.end():]
     m = PRICE.search(line)
     if m:
         if m.group("a"):
@@ -186,12 +194,19 @@ def parse_item(line):
     else:
         m = DASH_PRICE.search(line)
         if not m:
+            w = WON_PRICE.search(line)
+            if w and re.search(r"[가-힣]", line[: w.start()]):
+                m = w
+        if not m:
             m = DASH_TYPO.search(line)
             if m:
                 fixed = "%s→%d" % (m.group("d"), int(m.group("d")) * 100)
         if not m or not re.search(r"[가-힣]", line[: m.start()]):
             return None
-        price = int(m.group("d")) * 100 if fixed else won(m.group("d"), "원")
+        if m.re is WON_PRICE:
+            price = int(re.sub(r"[.,]", "", m.group("e")))
+        else:
+            price = int(m.group("d")) * 100 if fixed else won(m.group("d"), "원")
         if fixed and not 5000 <= price <= 300000:
             return None
     # '잿방어 3다운ㅡ38000'처럼 '업·다운'이 가격 쪽에 붙으면 이름 끝 숫자가 크기다
@@ -223,6 +238,8 @@ def parse_item(line):
         name = name[: number.start()].strip()
     name, prefixes, name_origin = split_prefixes(name)
     details = prefixes + details
+    if grade:
+        details.insert(0, grade.group("g"))
     size_lo = size_hi = None
     if name_size:
         size_lo, size_hi = name_size
@@ -276,6 +293,8 @@ def parse_message(text):
             continue
         item = parse_item(line)
         if item:
+            if "🚫" in raw:  # 품절 표시를 이모지로 하는 가게(참조은수산)
+                item["sold_out"] = True
             item["origin"] = item.pop("origin_hint", None) or group
             items.append(item)
             continue

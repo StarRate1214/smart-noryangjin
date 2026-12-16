@@ -237,3 +237,19 @@ def test_llm_only_fills_lines_rule_parser_missed(tmp_path, monkeypatch):
     items, bad = shops.assist(text, items, bad, allow_api=False)
     assert bad == [] and [(i["name"], i["price"], i.get("source", "rule")) for i in items] == [
         ("광어", 35000, "rule"), ("참돔", 26000, "llm")]
+
+
+def test_won_price_with_dot_thousands_and_grade():
+    # 참조은수산: 'SSS 이름 23.000원 (크기)' 형식, 🚫 는 품절
+    text = ("*국내산*\n"
+            "SSS 자연산 축양방어 23.000원 (8~10kg↕️) 정품 상태최강\n"
+            "SS 완도전복 38.000원 (10~11미) 정품 상태최강\n"
+            "🚫SS 참돔(통영) 27.000원 (2~2.4kg↕️)\n"
+            "**일본산**\n"
+            "SSSS 방어(일본산) 33.000원 (5.8~6.8kg↕️)정품 상태최강\n"
+            "예시 잿방어.방어.대도미.대농어 202 등등\n")
+    items, notes, bad = shops.parse_message(text)
+    got = [(i["name"], i["price"], i["size_min"], i["size_max"], i["origin"], i.get("sold_out", False)) for i in items]
+    assert got == [("방어", 23000, 8.0, 10.0, "국내산", False), ("전복", 38000, None, None, "국내산", False),
+                   ("참돔", 27000, 2.0, 2.4, "국내산", True), ("방어", 33000, 5.8, 6.8, "일본산", False)]
+    assert items[0]["detail"].startswith("SSS 자연산 축양") and bad == []

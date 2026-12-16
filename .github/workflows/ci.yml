@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    # 수집폰이 매시간 올리는 확인 시각(status.json)만 바뀐 커밋은 코드·자료 검사와 상관없어 돌리지 않는다
+    paths-ignore: ["data/shops/status.json"]
   workflow_dispatch:
 
 permissions:

@@ -407,7 +407,7 @@ def from_llm(item):
     row = {
         "name": name,
         "species": official_species(name),
-        "detail": " ".join((item.get("detail") or "").split()),
+        "detail": " ".join((item.get("detail") or "").replace(",", " ").split()),
         "price": item["price"],
         "size_min": item.get("size_min"),
         "size_max": item.get("size_max") if item.get("size_max") is not None else item.get("size_min"),
@@ -498,6 +498,10 @@ def choose(text, items, bad, allow_api):
     out = []
     for item in items:
         same = [n for n in match(item["_line"]) if n not in used]
+        if not same:  # 줄이 달리 잡혔어도(따로 적힌 가격 줄 등) 같은 어종·가격·원산지이고 다른 규칙 줄에 안 맞으면 같은 품목
+            same = [n for n, x in enumerate(rows) if n not in used and x["price"] == item["price"]
+                    and x["species"] == item["species"] and x.get("origin") == item.get("origin")
+                    and not any(_squash(r["_line"]) == x["_line"] for r in items)]
         if not same:
             out.append(item)
             checks.append({"kind": "llm_missed", "line": item["_line"], "rule": item["price"]})

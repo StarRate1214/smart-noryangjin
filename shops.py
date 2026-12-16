@@ -110,7 +110,9 @@ def clean(text):
             out.append(" ")  # 이모지, 화살표, 변형 선택자 등
         else:
             out.append(" ")
-    return re.sub(r"\s+", " ", "".join(out)).strip()
+    text = re.sub(r"\s+", " ", "".join(out)).strip()
+    # '2.3~2,4k'처럼 소수점을 쉼표로 쓴 크기(쉼표 뒤 숫자가 하나뿐이면 천 단위 구분이 아니다)
+    return re.sub(r"(?<=\d),(?=\d(?!\d))", ".", text)
 
 
 def won(number, unit):
@@ -306,6 +308,7 @@ def parse_message(text):
             if joined:
                 unparsed.remove(pending[0])
                 joined["origin"] = joined.pop("origin_hint", None) or group
+                joined["_line"] = pending[0]
                 items.append(joined)
                 pending = None
                 continue
@@ -313,9 +316,10 @@ def parse_message(text):
             pending = (pending[0], pending[1] + 1) if pending[1] < LONE_PRICE_REACH else None
         item = parse_item(line)
         if item:
-            if "🚫" in raw:  # 품절 표시를 이모지로 하는 가게(참조은수산)
+            if "🚫" in raw or "❌" in raw:  # 품절 표시를 이모지로 하는 가게(참조은수산 🚫, 윤호수산 ❌)
                 item["sold_out"] = True
             item["origin"] = item.pop("origin_hint", None) or group
+            item["_line"] = line  # LLM 결과와 맞춰 볼 때 쓴다(build 가 지운다)
             items.append(item)
             continue
         if NOTHING.match(line) or COLUMN_HEAD.search(line):
@@ -403,7 +407,7 @@ def from_llm(item):
     row = {
         "name": name,
         "species": official_species(name),
-        "detail": (item.get("detail") or "").strip(),
+        "detail": " ".join((item.get("detail") or "").split()),
         "price": item["price"],
         "size_min": item.get("size_min"),
         "size_max": item.get("size_max") if item.get("size_max") is not None else item.get("size_min"),
@@ -411,44 +415,114 @@ def from_llm(item):
         "origin": item.get("origin") or None,
         "source": "llm",
     }
+    if row["size_min"] is None:
+        row["size_min"] = row["size_max"]
+    # 세부는 짧게: 괄호 안 설명('(엄청통통하고 좋아요)')은 메모로 옮긴다
+    extra = re.findall(r"\(([^()]*)\)", row["detail"])
+    if extra:
+        row["detail"] = " ".join(re.sub(r"\([^()]*\)", " ", row["detail"]).split())
+        item = dict(item, note=" ".join([(item.get("note") or "").strip()] + extra).strip())
     if item.get("sold_out"):
         row["sold_out"] = True
+    if item.get("price_fixed"):
+        row["price_fixed"] = item["price_fixed"]
     if (item.get("note") or "").strip():
         row["note"] = item["note"].strip()
     return row
 
 
-def assist(text, items, bad, allow_api):
-    """규칙이 못 읽은 줄은 LLM 결과(캐시 우선)로 채운다. 규칙이 읽은 품목은 그대로 두고,
-    품목이 하나도 없을 때만 LLM 결과 전체를 쓴다."""
-    if not bad and items:
-        return items, bad
+def _squash(s):
+    return re.sub(r"\s+", "", clean(s or ""))
+
+
+LLM_ORIGINS = {"국산": "국내산", "국내": "국내산", "일본": "일본산", "일산": "일본산", "중국": "중국산",
+               "노르웨이": "노르웨이산", "러시아": "러시아산"}
+
+
+def llm_origin(value):
+    """Gemini 가 준 원산지를 규칙 해석기와 같은 말로. 국내 지명('완도')이면 국내산."""
+    v = re.sub(r"\s+", "", value or "")
+    if not v:
+        return None
+    if v in DOMESTIC_PLACES or v in {"진도", "보령", "서산", "인천", "강릉"}:
+        return "국내산"
+    return LLM_ORIGINS.get(v, v)
+
+
+def blend(rule, ai):
+    """같은 줄을 두 해석기가 모두 읽었을 때 항목별로 더 믿을 만한 쪽을 쓴다.
+    Gemini: 이름·어종·세부(이름 정리를 잘한다), 메모. 규칙: 원산지·크기·반 마리(Gemini 가 지어내곤 한다).
+    품절은 어느 한쪽이라도 보면 품절. 가격은 둘이 다르면 Gemini 값(choose 가 검사 결과로 남긴다)."""
+    row = dict(rule)
+    row.update(name=ai["name"] or rule["name"], species=ai["species"] or rule["species"],
+               detail=ai["detail"] or rule["detail"], price=ai["price"], source="llm")
+    if rule.get("origin") is None:
+        row["origin"] = ai.get("origin")
+    if rule.get("size_min") is None:
+        row["size_min"], row["size_max"] = ai.get("size_min"), ai.get("size_max")
+    if ai.get("sold_out"):
+        row["sold_out"] = True
+    if ai.get("note") and not rule.get("note"):
+        row["note"] = ai["note"]
+    if ai.get("price_fixed"):
+        row["price_fixed"] = ai["price_fixed"]
+    return row
+
+
+def choose(text, items, bad, allow_api):
+    """Gemini 결과를 주로 쓰고 규칙 해석기 결과로 검사한다. (품목, 못 읽은 줄, 검사 결과)를 돌려준다.
+
+    - Gemini 결과가 없으면(키·캐시 없음, 실패) 규칙 해석기 결과를 그대로 쓴다.
+    - 두 해석기가 같은 줄을 읽었으면 blend 로 항목별로 합친다. 가격이 다르면 'price_diff' 로 남긴다.
+    - Gemini 만 읽은 줄은 Gemini 결과를 쓴다(원산지는 규칙 해석기 말로 맞춘다).
+    - 규칙 해석기만 읽은 줄은 그 결과를 쓰고 'llm_missed' 로 남긴다(검증에서 빠진 품목도 여기로 온다).
+    """
     import shops_llm  # 필요할 때만
 
     llm = shops_llm.parse(text, allow_api=allow_api)
-    if not llm:
-        return items, bad
-    def squash(s):
-        return re.sub(r"\s+", "", clean(s))
+    if llm is None:
+        return items, bad, []
+    rows = []
+    for i in llm:
+        row = from_llm(i)
+        row["origin"] = llm_origin(row["origin"])
+        row["_line"] = _squash(i["line"])
+        rows.append(row)
+    checks, used = [], set()
 
-    if not items:
-        covered = {squash(i["line"]) for i in llm}
-        return [from_llm(i) for i in llm], [b for b in bad if squash(b) not in covered]
-    wanted = {squash(b) for b in bad}
-    extra = [i for i in llm if squash(i["line"]) in wanted]
-    got = {squash(i["line"]) for i in extra}
-    return items + [from_llm(i) for i in extra], [b for b in bad if squash(b) not in got]
+    def match(rule_line):
+        r = _squash(rule_line)
+        return [n for n, x in enumerate(rows)
+                if x["_line"] == r or (len(x["_line"]) >= 4 and (x["_line"] in r or r in x["_line"]))]
+
+    out = []
+    for item in items:
+        same = [n for n in match(item["_line"]) if n not in used]
+        if not same:
+            out.append(item)
+            checks.append({"kind": "llm_missed", "line": item["_line"], "rule": item["price"]})
+            continue
+        pick = next((n for n in same if rows[n]["price"] == item["price"]), same[0])
+        used.add(pick)
+        if rows[pick]["price"] != item["price"]:
+            checks.append({"kind": "price_diff", "line": item["_line"], "rule": item["price"],
+                           "llm": rows[pick]["price"]})
+        out.append(blend(item, rows[pick]))
+    out += [x for n, x in enumerate(rows) if n not in used]
+    covered = {x["_line"] for x in rows}
+    bad = [b for b in bad if not any(c in _squash(b) or _squash(b) in c for c in covered if len(c) >= 4)]
+    return out, bad, checks
 
 
 def build(today=None, allow_api=False):
     """inbox 의 최근 KEEP_DAYS 일 메시지를 해석해 prices.json 내용을 만든다.
 
-    규칙 해석기가 막히는 메시지는 LLM 캐시(data/shops/llm_cache.json)로 보충하고,
-    allow_api 이고 키가 있으면 캐시에 없는 것만 Gemini 에 묻는다.
+    품목은 Gemini 결과(캐시 data/shops/llm_cache.json)를 주로 쓰고 규칙 해석기로 검사한다(choose).
+    allow_api 이고 키가 있으면 캐시에 없는 것만 Gemini 에 묻는다. 없으면 규칙 해석기 결과를 쓴다.
     """
     today = today or datetime.datetime.now(KST).date()
     since = (today - datetime.timedelta(days=KEEP_DAYS)).isoformat()
-    seen, groups, rows, notices, unparsed = set(), {}, [], [], []
+    seen, groups, rows, notices, unparsed, checks = set(), {}, [], [], [], []
     received = {}  # 가게별로 수집폰이 마지막으로 메시지를 올린 시각(같은 내용을 다시 올린 것도 센다)
     for msg in sorted(read_inbox(since), key=lambda m: m.get("ts", "")):
         if TEST_NAME.search(msg.get("shop", "")) or TEST_NAME.search(msg.get("room", "")):
@@ -461,16 +535,19 @@ def build(today=None, allow_api=False):
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
         items, notes, bad = parse_message(msg["text"])
-        items, bad = assist(msg["text"], items, bad, allow_api)
-        groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad))
+        items, bad, found = choose(msg["text"], items, bad, allow_api)
+        for item in items:
+            item.pop("_line", None)
+        groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad, found))
     for (date, shop), revs in groups.items():
-        rows += merge_revisions(date, shop, [(ts, items) for ts, items, _, _ in revs])
-        ts, _, notes, bad = revs[-1]  # 공지·못 읽은 줄은 마지막 판 것만
+        rows += merge_revisions(date, shop, [(ts, items) for ts, items, _, _, _ in revs])
+        ts, _, notes, bad, found = revs[-1]  # 공지·못 읽은 줄·검사 결과는 마지막 판 것만
         if notes:
             notices.append({"date": date, "ts": ts, "shop": shop, "notes": notes})
         unparsed += [{"ts": ts, "shop": shop, "line": line} for line in bad]
+        checks += [dict(c, ts=ts, shop=shop) for c in found]
     return {"updated": today.isoformat(), "received": dict(sorted(received.items())),
-            "items": rows, "notices": notices, "unparsed": unparsed}
+            "items": rows, "notices": notices, "unparsed": unparsed, "checks": checks}
 
 
 def main():

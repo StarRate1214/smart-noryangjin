@@ -221,22 +221,52 @@ def test_build_uses_llm_cache_without_api(tmp_path, monkeypatch):
         ("광어", "넙치", 35000, 2.3, "llm")]
 
 
-def test_llm_only_fills_lines_rule_parser_missed(tmp_path, monkeypatch):
+def test_llm_is_primary_and_rule_parser_checks(tmp_path, monkeypatch):
     import shops_llm
 
-    text = "국내산\n광어(2.3k)ㅡ35000\n참돔 이만육천원 (2k)"
+    text = "국내산\n광어(2.3k)ㅡ35000\n참돔 이만육천원 (2k)\n농어(2k)ㅡ28000"
     cache = tmp_path / "llm_cache.json"
     cache.write_text(json.dumps({shops_llm.text_hash(text): {"model": "m", "at": "t", "items": [
-        {"name": "광어", "price": 99000, "price_text": "35000", "line": "광어(2.3k)ㅡ35000"},  # 규칙 쪽을 쓴다
+        {"name": "광어", "price": 36000, "price_text": "35000", "line": "광어(2.3k)ㅡ35000"},  # 검증에서 빠짐
         {"name": "참돔", "price": 26000, "price_text": "이만육천원", "line": "참돔 이만육천원 (2k)", "size_min": 2},
+        {"name": "농어", "price": 28000, "price_text": "28000", "line": "농어(2k)ㅡ28000", "size_min": 2},
     ]}}, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(shops_llm, "CACHE_FILE", cache)
-    monkeypatch.setattr(shops_llm, "_price_forms", lambda p: {"35000", "이만육천원"})
+    monkeypatch.setattr(shops_llm, "_price_forms", lambda p: {str(p), "이만육천원"})
     items, notes, bad = shops.parse_message(text)
     assert bad == ["참돔 이만육천원 (2k)"]
-    items, bad = shops.assist(text, items, bad, allow_api=False)
-    assert bad == [] and [(i["name"], i["price"], i.get("source", "rule")) for i in items] == [
-        ("광어", 35000, "rule"), ("참돔", 26000, "llm")]
+    items, bad, checks = shops.choose(text, items, bad, allow_api=False)
+    assert bad == []
+    assert sorted((i["name"], i["price"], i.get("source", "rule")) for i in items) == [
+        ("광어", 35000, "rule"), ("농어", 28000, "llm"), ("참돔", 26000, "llm")]
+    assert [c["kind"] for c in checks] == ["llm_missed"]
+
+
+def test_llm_price_diff_is_reported(tmp_path, monkeypatch):
+    import shops_llm
+
+    text = "방어 kg 2.3만원 (8-10kg) 23000"
+    cache = tmp_path / "llm_cache.json"
+    cache.write_text(json.dumps({shops_llm.text_hash(text): {"model": "m", "at": "t", "items": [
+        {"name": "방어", "price": 23000, "price_text": "23000", "line": text}]}}), encoding="utf-8")
+    monkeypatch.setattr(shops_llm, "CACHE_FILE", cache)
+    items, _, bad = shops.parse_message(text)
+    items[0]["price"] = 24000  # 규칙 해석기가 다르게 읽었다고 치자
+    items, bad, checks = shops.choose(text, items, bad, allow_api=False)
+    assert [i["price"] for i in items] == [23000]
+    assert checks == [{"kind": "price_diff", "line": text, "rule": 24000, "llm": 23000}]
+
+
+def test_llm_three_digit_typo_and_lone_price_line():
+    import shops_llm
+
+    text = "시마아지(1.3k업다운)ㅡ350\n연어 최상급(6~8kg)\n‼️ 20.000원 ‼️"
+    items = [
+        {"name": "시마아지", "price": 35000, "price_text": "350", "line": "시마아지(1.3k업다운)ㅡ350"},
+        {"name": "연어", "price": 20000, "price_text": "20.000원", "line": "연어 최상급(6~8kg)"},
+    ]
+    good = shops_llm.validate(items, text)
+    assert [(i["name"], i.get("price_fixed")) for i in good] == [("시마아지", "350→35000"), ("연어", None)]
 
 
 def test_won_price_with_dot_thousands_and_grade():
@@ -268,3 +298,23 @@ def test_lone_price_line_joins_previous_item():
     # 너무 멀리 떨어진 가격은 붙이지 않는다
     far = "연어(6~8kg) 예약\n가\n나\n다\n라\n20.000원\n"
     assert shops.parse_message(far)[0] == []
+
+
+def test_blend_takes_names_from_llm_and_sizes_from_rules(tmp_path, monkeypatch):
+    import shops_llm
+
+    text = "국내산\n진도보리숭어1.2~1.5k ㅡ13000\n도미(2.3~2,4k)업ㅡ25000\n일산방어(7k업)ㅡ38000 ❌️"
+    cache = tmp_path / "llm_cache.json"
+    cache.write_text(json.dumps({shops_llm.text_hash(text): {"model": "m", "at": "t", "items": [
+        {"name": "보리숭어", "detail": "진도", "origin": "진도", "price": 13000, "price_text": "13000",
+         "line": "진도보리숭어1.2~1.5k ㅡ13000", "size_min": 1.2, "size_max": 1.2, "half": True},
+        {"name": "도미", "price": 25000, "price_text": "25000", "line": "도미(2.3~2,4k)업ㅡ25000"},
+    ]}}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(shops_llm, "CACHE_FILE", cache)
+    items, _, bad = shops.parse_message(text)
+    items, bad, checks = shops.choose(text, items, bad, allow_api=False)
+    by = {i["name"]: i for i in items}
+    assert by["보리숭어"]["detail"] == "진도" and by["보리숭어"]["origin"] == "국내산"
+    assert (by["보리숭어"]["size_min"], by["보리숭어"]["size_max"], by["보리숭어"]["half"]) == (1.2, 1.5, False)
+    assert (by["도미"]["size_min"], by["도미"]["size_max"]) == (2.3, 2.4)  # '2,4' 는 소수점
+    assert by["방어"]["sold_out"] and [c["kind"] for c in checks] == ["llm_missed"]  # ❌ 는 품절

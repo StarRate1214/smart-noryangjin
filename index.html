@@ -2233,7 +2233,6 @@ function renderSeason() {
 // 수집폰이 모은 가게 시세표를 shops.py 가 해석한 결과(data/shops/prices.json). 탭을 처음 열 때 불러온다
 let SHOPS = null;
 let shopsState = "idle";  // idle | loading | ready | failed
-let shopsModified = null;
 // 수집 시각 표시: '12/13(일) 21:03 (3시간 전)'
 const SHOP_STALE_HOURS = 24;  // 이보다 오래 새 시세표가 없으면 수집폰을 확인하라고 알린다
 function whenText(date) {
@@ -2249,16 +2248,17 @@ function renderShopSync() {
   const box = document.getElementById("shopSync");
   box.replaceChildren();
   if (shopsState !== "ready") return;
-  const got = Object.values(SHOPS.received || {});
-  const last = got.length ? got.reduce((a, b) => (a > b ? a : b)) :
-    (SHOPS.items || []).reduce((t, i) => (i.ts > t ? i.ts : t), "");
-  if (last) {
-    box.append(el("span", {}, `마지막 수집 ${whenText(last)}`));
-    if (Date.now() - new Date(last).getTime() > SHOP_STALE_HOURS * 3600000) {
-      box.append(el("br"), el("span", { class: "bad" }, `${SHOP_STALE_HOURS}시간 넘게 새 시세표가 없습니다. 수집폰이 켜져 있는지 확인하세요.`));
-    }
+  const latest = (xs) => xs.reduce((a, b) => (a > b ? a : b), "");
+  const changed = latest(Object.values(SHOPS.received || {})) ||
+    latest((SHOPS.items || []).map((i) => i.ts));
+  // 수집폰은 매시간 공지를 확인한다. 바뀐 게 없으면 시세는 그대로라 '확인'과 '변경'을 따로 보인다(status.json)
+  const checked = latest(Object.values((SHOPS.status && SHOPS.status.checked) || {}));
+  const last = checked || changed;
+  if (checked) box.append(el("span", {}, `마지막 확인 ${whenText(checked)}`));
+  if (changed) box.append(checked ? el("span", {}, " · ") : "", el("span", {}, `시세 변경 ${whenText(changed)}`));
+  if (last && Date.now() - new Date(last).getTime() > SHOP_STALE_HOURS * 3600000) {
+    box.append(el("br"), el("span", { class: "bad" }, `${SHOP_STALE_HOURS}시간 넘게 수집폰 소식이 없습니다. 수집폰이 켜져 있는지 확인하세요.`));
   }
-  if (shopsModified) box.append(last ? el("span", {}, " · ") : "", el("span", {}, `페이지 반영 ${whenText(shopsModified)}`));
 }
 const shopView = { date: null, species: load("nr.shopSpecies", ""), shop: load("nr.shopShop", ""),
                    mode: load("nr.shopMode", "species") === "shop" ? "shop" : "species" };
@@ -2266,13 +2266,11 @@ function loadShops() {
   if (shopsState !== "idle") return renderShops();
   shopsState = "loading";
   renderShops();
+  const status = fetch("data/shops/status.json", { cache: "no-cache" })
+    .then((res) => (res.ok ? res.json() : null)).catch(() => null);  // 없어도 시세는 보인다
   fetch("data/shops/prices.json", { cache: "no-cache" })
-    .then((res) => {
-      if (!res.ok) return Promise.reject(new Error(res.status));
-      shopsModified = res.headers.get("Last-Modified");  // 페이지(GitHub Pages)에 반영된 시각
-      return res.json();
-    })
-    .then((d) => { SHOPS = d; shopsState = "ready"; })
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+    .then((d) => status.then((st) => { SHOPS = d; SHOPS.status = st; shopsState = "ready"; }))
     .catch(() => { shopsState = "failed"; })
     .finally(() => { renderShops(); fillShopSelects(); });
 }
@@ -2483,12 +2481,14 @@ function renderShopsByShop(items, chips, list, notes) {
     const open = rows.filter((i) => !i.sold_out).length;
     const first = rows.reduce((t, i) => (i.ts && (!t || i.ts < t) ? i.ts : t), "");
     const got = (SHOPS.received || {})[n];
+    const chk = ((SHOPS.status && SHOPS.status.checked) || {})[n];  // 바뀐 게 없어도 매시간 확인한 시각
     const box = el("div", { class: "shop-group" });
     const ul = el("ul", { class: "shop-items" });
     rows.forEach((i) => ul.append(shopRow(i, !i.sold_out && sellers[shopName(i)].size > 1 && i.price === low[shopName(i)], true)));
     box.append(el("h3", {}, `${n} · ${rows.length}품목${open < rows.length ? ` (완판 ${rows.length - open})` : ""}` +
       (hhmm(first) ? ` · ${hhmm(first)} 처음 올림` : "") +
-      (got && got.slice(0, 10) === shopView.date && got !== first ? ` · ${hhmm(got)} 마지막 수집` : "")), ul);
+      (got && got.slice(0, 10) === shopView.date && got !== first ? ` · ${hhmm(got)} 마지막 수집` : "") +
+      (chk && chk.slice(0, 10) === shopView.date ? ` · ${hhmm(chk)} 확인` : "")), ul);
     const own = notes.filter((x) => x.shop === n).flatMap((x) => x.notes);
     if (own.length) {
       const d = el("details", { class: "shop-own-notes" });

@@ -1,8 +1,8 @@
-"""규칙 해석기(shops.parse_message)가 못 읽은 시세표를 Gemini 로 읽는 보조 해석기.
+"""가게 시세표를 Gemini 로 읽는 주 해석기. 규칙 해석기(shops.parse_message)는 검사와 대체용이다.
 
-- 결과는 원문 hash 별로 data/shops/llm_cache.json 에 남긴다. 같은 원문은 다시 묻지 않으며,
+- 결과는 (프롬프트 판 + 원문) hash 별로 data/shops/llm_cache.json 에 남긴다. 같은 원문은 다시 묻지 않으며,
   키가 없는 곳(GitHub Actions 등)에서도 캐시만으로 같은 prices.json 을 만든다.
-- LLM 이 지어낸 값을 막으려고, 가격 표기와 원문 줄이 실제 원문에 있는 품목만 쓴다.
+- LLM 이 지어낸 값을 막으려고, 원문 줄과 가격 표기(그 줄이나 바로 아래 3줄 안)가 실제 원문에 있는 품목만 쓴다.
 - 키: 환경 변수 GEMINI_API_KEY, 없으면 GEMINI_API_KEY_FILE 이 가리키는 파일. 둘 다 없으면 API 는 부르지 않는다.
 """
 
@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -21,15 +22,20 @@ CACHE_FILE = ROOT / "data" / "shops" / "llm_cache.json"
 MODELS = [m for m in os.environ.get("GEMINI_MODELS", "gemini-flash-latest,gemini-flash-lite-latest").split(",") if m]
 API = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 TIMEOUT = 180
+PAUSE = float(os.environ.get("GEMINI_PAUSE", "4"))  # 무료 등급 분당 한도를 넘지 않게 부른 뒤 쉰다
+PROMPT_VERSION = "2"  # 프롬프트를 바꾸면 올린다(캐시를 새로 만든다)
 
-PROMPT = """노량진 수산시장 가게의 시세표 원문이다. kg당 가격이 적힌 품목만 뽑아라.
-- price: kg당 원 단위 정수. '2.3만원'=23000, '35000'=35000, '1k20000'=1kg에 20000.
-- price_text: 원문에 적힌 가격 표기 그대로. line: 그 품목이 적힌 원문 한 줄 그대로.
-- name: 어종 이름만(산지·양식/자연산·번호는 detail 로).
-- origin: 구역 제목(국내산·일본산·중국산·노르웨이산 등). 제목이 없는 첫 구역은 국내산.
-- size_min/size_max: kg. g 이면 kg 으로 바꾼다. 단위 없이 100 이상이면 g.
-- half: 반 마리 판매 가능 표시가 있으면 true. sold_out: 완판·품절 표시가 있으면 true. note: 그 밖의 짧은 메모.
-- 가격이 오타처럼 보이면(예: 'ㅡ350') 그 품목은 넣지 마라. 원문에 없는 내용은 추측하지 마라.
+PROMPT = """노량진 수산시장 가게의 시세표 원문이다. 가격이 적힌 품목을 빠짐없이 뽑아라.
+- price: kg당(마리·팩 단위로만 적혔으면 그 단위) 원 단위 정수. '2.3만원'=23000, '35000'=35000, '23.000원'=23000, '1k20000'=1kg에 20000.
+- price_text: 원문에 적힌 가격 표기 그대로(숫자 부분 포함). line: 그 품목 이름이 적힌 원문 한 줄 그대로.
+  가격이 품목 줄 아래에 따로 한 줄로 적혀 있으면 line 은 품목 이름 줄, price_text 는 그 가격 줄의 표기다.
+- 'ㅡ350'처럼 끝의 '00'을 빠뜨린 세 자리 가격은 ×100 해서 읽고(35000), price_text 는 '350' 으로 둔다.
+- name: 어종 이름만(예: '방어', '참돔', '광어'). 산지·양식/자연산·축양·번호·등급(SSS 등)·품질(최상급 등)은 detail 로.
+  띄어 쓴 이름('방 어')은 붙인다.
+- origin: 구역 제목(국내산·일본산·중국산·노르웨이산 등) 또는 이름에 붙은 수입국. 제목이 없는 첫 구역은 국내산.
+- size_min/size_max: kg. g 이면 kg 으로 바꾼다. 단위 없이 100 이상이면 g. 하나만 있으면 둘 다 같은 값.
+- half: 반 마리 판매 가능 표시가 있으면 true. sold_out: 완판·품절·🚫 표시가 있으면 true. note: 그 밖의 짧은 메모.
+- 택배비·손질비·포장비처럼 생선 시세가 아닌 가격은 넣지 마라. 원문에 없는 내용은 추측하지 마라.
 원문:
 """
 
@@ -51,7 +57,7 @@ SCHEMA = {
 
 
 def text_hash(text):
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+    return hashlib.sha1(("v%s\n%s" % (PROMPT_VERSION, text)).encode("utf-8")).hexdigest()
 
 
 def load_cache():
@@ -91,23 +97,31 @@ def _compact(s):
 
 def _price_forms(price):
     man = price / 10000
-    forms = {str(price), "{:,}".format(price)}
+    forms = {str(price), "{:,}".format(price), "{:,}".format(price).replace(",", ".")}
     forms.add(("%.2f" % man).rstrip("0").rstrip("."))
     forms.add("%.1f" % man)
     return forms
 
 
 def validate(items, text):
-    """원문에 그 줄과 가격 표기가 실제로 있는 품목만 남긴다."""
-    src = _compact(text)
+    """원문에 그 줄이 있고, 가격 표기가 그 줄이나 바로 아래 3줄 안에 있는 품목만 남긴다.
+    'ㅡ350'처럼 세 자리로 적힌 가격을 ×100 으로 읽은 것은 price_fixed 를 붙여 남긴다."""
+    lines = [_compact(l) for l in text.splitlines() if l.strip()]
     good = []
     for it in items:
         line, ptext, price = _compact(it.get("line")), _compact(it.get("price_text")), it.get("price")
-        if not line or line not in src or not isinstance(price, int) or not 1000 <= price <= 1000000:
+        if not line or not ptext or not isinstance(price, int) or not 1000 <= price <= 1000000:
             continue
-        if not ptext or ptext not in line or not any(f in line for f in _price_forms(price)):
+        at = next((i for i, l in enumerate(lines) if line in l), None)
+        if at is None:
             continue
-        good.append(it)
+        near = next((l for l in lines[at:at + 4] if ptext in l), None)
+        if near is None:
+            continue
+        if any(f in ptext for f in _price_forms(price)) and any(f in near for f in _price_forms(price)):
+            good.append(it)
+        elif re.fullmatch(r"\D*(\d{3})\D*", ptext) and price == int(re.search(r"\d{3}", ptext).group()) * 100:
+            good.append(dict(it, price_fixed="%s→%d" % (re.search(r"\d{3}", ptext).group(), price)))
     return good
 
 
@@ -131,6 +145,7 @@ def parse(text, allow_api=True, log=print):
                 log("Gemini %s 실패: %s" % (model, type(e).__name__))
         if raw is None:
             return None
+        time.sleep(PAUSE)
         entry = {"model": model, "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                  "items": raw}
         cache[h] = entry

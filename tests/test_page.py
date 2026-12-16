@@ -112,6 +112,10 @@ def site(request, tmp_path, frozen_today):
     (tmp_path / "data" / "shops").mkdir(parents=True)
     (tmp_path / "data" / "shops" / "prices.json").write_text(
         json.dumps(shop_prices(max(r[0] for r in rows)), ensure_ascii=False), encoding="utf-8")
+    last = max(r[0] for r in rows)
+    (tmp_path / "data" / "shops" / "status.json").write_text(  # 수집폰이 매시간 공지를 확인한 시각
+        json.dumps({"checked": {"가게가": f"{last}T13:05:00+09:00", "가게나": f"{last}T13:04:00+09:00"}}),
+        encoding="utf-8")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -1051,12 +1055,13 @@ def test_shop_prices_show_sync_time(page):
     page.click("#tab-shops")
     page.wait_for_selector("#shopList .shop-group")
     sync = page.inner_text("#shopSync")
-    assert re.search(r"마지막 수집 \d+/\d+\(.\) 11:30 \(", sync)
-    assert "페이지 반영" in sync  # 파일을 받은 응답의 Last-Modified
-    assert "새 시세표가 없습니다" in sync  # 테스트 자료는 고정된 지난 날짜라 오래된 것으로 보인다
+    # 공지가 그대로여도 수집폰이 매시간 확인한 시각(status.json)과 시세가 마지막으로 바뀐 시각을 따로 보인다
+    assert re.search(r"마지막 확인 \d+/\d+\(.\) 13:05 \(", sync)
+    assert re.search(r"시세 변경 \d+/\d+\(.\) 11:30 \(", sync)
+    assert "수집폰 소식이 없습니다" in sync  # 테스트 자료는 고정된 지난 날짜라 오래된 것으로 보인다
     page.locator("#shopModes .chip", has_text="가게별").click()
     heads = page.locator("#shopList .shop-group h3").all_inner_texts()
-    assert any("11:30 마지막 수집" in h for h in heads)
+    assert any("11:30 마지막 수집" in h and "13:04 확인" in h for h in heads)
 
 
 def test_first_visit_opens_today_tab_and_tab_order(page):

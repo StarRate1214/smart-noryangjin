@@ -879,6 +879,9 @@ def test_level_cards_compare_average_and_high(page, site):
 
 def test_week_table_shows_one_day_on_phone(page):
     page.click("#tab-week")  # 처음 열면 오늘 추천 탭이 보인다
+    # 이번 주가 월·화처럼 거래일이 적으면 좁은 화면에도 다 들어가 압축 표가 되지 않는다(월·화에 실행하면 실패했다).
+    # 지난주(월~토가 다 찬 주)로 옮겨 실행 요일과 상관없이 확인한다
+    page.click("#weekPrev")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_function("document.querySelectorAll('#weekTable thead th').length === 5")
     heads = page.locator("#weekTable thead th").all_inner_texts()
@@ -984,15 +987,18 @@ def test_shop_prices_tab_groups_compares_and_fills_calculator(page):
     page.click("#tab-shops")
     page.wait_for_selector("#shopList .shop-group")
     groups = page.locator("#shopList .shop-group h3").all_inner_texts()
-    assert groups[0].startswith("방어") and groups[0].endswith("2곳")  # 가게가 많은 어종이 먼저
-    bangeo = page.locator("#shopList .shop-group").first
+    # 같은 어종도 산지(국내산·일본산)가 다르면 따로 견준다
+    assert "방어 · 국내산 · 1곳" in groups and "방어 · 일본산 · 2곳" in groups
+    bangeo = page.locator("#shopList .shop-group").filter(has_text="방어 · 일본산")
     rows = bangeo.locator("li")
-    assert rows.count() == 4
+    assert rows.count() == 3
     # 싼 값부터, 완판은 맨 뒤에 흐리게
     prices = [number(t.split("원")[0]) for t in bangeo.locator(".si-price b").all_inner_texts()]
-    assert prices[:3] == sorted(prices[:3]) and prices[0] == 23000
-    assert "sold" in rows.nth(3).get_attribute("class") and "완판" in rows.nth(3).inner_text()
-    assert "가장 쌈" in rows.nth(0).inner_text()
+    assert prices == [36000, 38000, 34000]
+    assert "sold" in rows.nth(2).get_attribute("class") and "완판" in rows.nth(2).inner_text()
+    assert "가장 쌈" in rows.nth(0).inner_text() and "가장 쌈" not in rows.nth(1).inner_text()
+    # 파는 곳이 한 곳뿐이면 '가장 쌈'을 붙이지 않는다
+    assert "가장 쌈" not in page.locator("#shopList .shop-group").filter(has_text="방어 · 국내산").inner_text()
     if page.evaluate("DATA.species.includes('방어')"):
         assert "경락가" in rows.nth(0).inner_text() and "배" in rows.nth(0).inner_text()
     assert "가게가: 작업비는 마리당" in page.text_content("#shopNotices")
@@ -1039,8 +1045,9 @@ def test_shop_prices_by_shop_view(page):
     names = [t.split("\n")[0] for t in first.locator(".si-shop").all_inner_texts()]
     assert names[0].startswith("광어") and "방어" in names[1]  # 국내산 먼저, 일본산은 뒤
     assert "가게가 공지 1건" in first.inner_text()
-    # 방어는 두 가게가 팔아 가장 싼 곳(가게가 국내산 23,000원)에 '가장 쌈'
-    assert "가장 쌈" in first.locator("li").nth(1).inner_text()
+    # 일본산 방어는 두 가게가 팔아 더 싼 가게나(36,000원)에 '가장 쌈', 가게가(38,000원)에는 없다
+    assert "가장 쌈" not in first.inner_text()
+    assert "가장 쌈" in page.locator("#shopList .shop-group").nth(1).locator("li").first.inner_text()
     page.locator("#shopSpecies .chip", has_text="가게나").click()
     assert page.locator("#shopList .shop-group").count() == 1
     # 다시 열어도 가게별 보기가 유지된다
@@ -1051,7 +1058,14 @@ def test_shop_prices_by_shop_view(page):
     assert page.locator("#shopModes .chip[aria-pressed=true]").inner_text() == "가게별"
 
 
-def test_shop_prices_show_sync_time(page):
+def test_shop_prices_show_sync_time(page, site):
+    # '오래됨' 경고는 지금 시각에 달려 있다. 실제 자료는 마지막 거래일이 오늘일 수 있어(CI 에서 실패했다)
+    # 브라우저 시계를 마지막 날짜 사흘 뒤로 고정한다
+    last = datetime.date.fromisoformat(max(r[0] for r in site["rows"]))
+    page.clock.set_fixed_time(datetime.datetime.combine(last + datetime.timedelta(days=3), datetime.time(12),
+                                                        tzinfo=datetime.timezone(datetime.timedelta(hours=9))))
+    page.reload()
+    page.wait_for_selector("#weekTable tbody tr", state="attached")
     page.click("#tab-shops")
     page.wait_for_selector("#shopList .shop-group")
     sync = page.inner_text("#shopSync")

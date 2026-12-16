@@ -26,7 +26,8 @@ PAUSE = float(os.environ.get("GEMINI_PAUSE", "4"))  # 무료 등급 분당 한�
 PROMPT_VERSION = "2"  # 프롬프트를 바꾸면 올린다(캐시를 새로 만든다)
 
 PROMPT = """노량진 수산시장 가게의 시세표 원문이다. 가격이 적힌 품목을 빠짐없이 뽑아라.
-- price: kg당(마리·팩 단위로만 적혔으면 그 단위) 원 단위 정수. '2.3만원'=23000, '35000'=35000, '23.000원'=23000, '1k20000'=1kg에 20000.
+- price: kg당(마리·팩 단위로만 적혔으면 그 단위) 원 단위 정수.
+  '2.3만원'=23000, '35000'=35000, '23.000원'=23000, '1k20000'=1kg에 20000.
 - price_text: 원문에 적힌 가격 표기 그대로(숫자 부분 포함). line: 그 품목 이름이 적힌 원문 한 줄 그대로.
   가격이 품목 줄 아래에 따로 한 줄로 적혀 있으면 line 은 품목 이름 줄, price_text 는 그 가격 줄의 표기다.
 - 'ㅡ350'처럼 끝의 '00'을 빠뜨린 세 자리 가격은 ×100 해서 읽고(35000), price_text 는 '350' 으로 둔다.
@@ -106,16 +107,16 @@ def _price_forms(price):
 def validate(items, text):
     """원문에 그 줄이 있고, 가격 표기가 그 줄이나 바로 아래 3줄 안에 있는 품목만 남긴다.
     'ㅡ350'처럼 세 자리로 적힌 가격을 ×100 으로 읽은 것은 price_fixed 를 붙여 남긴다."""
-    lines = [_compact(l) for l in text.splitlines() if l.strip()]
+    lines = [_compact(row) for row in text.splitlines() if row.strip()]
     good = []
     for it in items:
         line, ptext, price = _compact(it.get("line")), _compact(it.get("price_text")), it.get("price")
         if not line or not ptext or not isinstance(price, int) or not 1000 <= price <= 1000000:
             continue
-        at = next((i for i, l in enumerate(lines) if line in l), None)
+        at = next((i for i, row in enumerate(lines) if line in row), None)
         if at is None:
             continue
-        near = next((l for l in lines[at:at + 4] if ptext in l), None)
+        near = next((row for row in lines[at:at + 4] if ptext in row), None)
         if near is None:
             continue
         if any(f in ptext for f in _price_forms(price)) and any(f in near for f in _price_forms(price)):

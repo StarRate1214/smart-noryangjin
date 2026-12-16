@@ -51,6 +51,9 @@ DASH_PRICE = re.compile(
 # '방어 23.000원 (8~10kg)'처럼 kg 표시 없이 'N원'만 쓰는 가게(점을 천 단위 구분으로 쓰기도 한다).
 # 1,000원 단위 구분(23.000, 23,000)이나 4~6자리 숫자만 가격으로 본다
 WON_PRICE = re.compile(r"(?<![\d.,])(?P<e>\d{1,3}(?:[.,]\d{3})+|\d{4,6})\s*원(?!\s*/)")
+# 품목 줄과 떨어져 혼자 적힌 가격 줄('‼️ 20.000원 ‼️'). 바로 앞 몇 줄 안의 못 읽은 품목 줄에 붙여 읽는다
+LONE_PRICE = re.compile(r"^\s*(?:\d{1,3}(?:[.,]\d{3})+|\d{4,6})\s*원\s*$")
+LONE_PRICE_REACH = 3  # 품목 줄에서 가격 줄까지 사이에 낄 수 있는 줄 수
 # 이름 앞의 상품 등급 표시('SSS 광어', 'SS 참돔')
 GRADE = re.compile(r"^(?P<g>S{1,5}\+?|A{1,3})\s+(?=[가-힣])")
 # 'ㅡ350'처럼 끝의 '00'을 빠뜨린 세 자리 가격(35000 의 오타). ×100 으로 읽고 price_fixed 에 남긴다
@@ -236,6 +239,10 @@ def parse_item(line):
     if number and len(name) > len(number.group(0)):
         details.insert(0, number.group(1).replace(" ", ""))
         name = name[: number.start()].strip()
+    quality = re.search(r"\s+(최상급|상급|특상|특품|정품)$", name)  # '연어 최상급' → 이름 '연어', 세부 '최상급'
+    if quality:
+        details.insert(0, quality.group(1))
+        name = name[: quality.start()]
     name, prefixes, name_origin = split_prefixes(name)
     details = prefixes + details
     if grade:
@@ -287,10 +294,23 @@ def parse_message(text):
     items, notes, unparsed = [], [], []
     group = None
     headed = False
+    pending = None  # (못 읽은 품목 줄, 그 뒤로 지난 줄 수): 따로 적힌 가격 줄을 기다린다
     for raw in text.splitlines():
         line = clean(raw)
         if not line:
             continue
+        if pending and LONE_PRICE.match(line):
+            # 가격은 이름·크기 괄호 바로 뒤에 끼워 넣는다('연어 최상급(6~8kg) 20.000원 전날주문...')
+            cut = pending[0].find(")") + 1 or len(pending[0])
+            joined = parse_item("%s %s %s" % (pending[0][:cut], line.strip(), pending[0][cut:]))
+            if joined:
+                unparsed.remove(pending[0])
+                joined["origin"] = joined.pop("origin_hint", None) or group
+                items.append(joined)
+                pending = None
+                continue
+        if pending:
+            pending = (pending[0], pending[1] + 1) if pending[1] < LONE_PRICE_REACH else None
         item = parse_item(line)
         if item:
             if "🚫" in raw:  # 품절 표시를 이모지로 하는 가게(참조은수산)
@@ -312,6 +332,7 @@ def parse_message(text):
             items[-1]["note"] = (items[-1].get("note", "") + " " + line[1:-1]).strip()  # 앞 품목의 메모
         elif re.search(r"\d", line) and ("kg" in line.lower() or "만원" in line or PRICE_LIKE.search(line)):
             unparsed.append(line)  # 가격처럼 보이는데 못 읽은 줄
+            pending = (line, 0)
         else:
             notes.append(line.strip("()"))
     return items, notes, unparsed

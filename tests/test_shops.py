@@ -253,3 +253,18 @@ def test_won_price_with_dot_thousands_and_grade():
     assert got == [("방어", 23000, 8.0, 10.0, "국내산", False), ("전복", 38000, None, None, "국내산", False),
                    ("참돔", 27000, 2.0, 2.4, "국내산", True), ("방어", 33000, 5.8, 6.8, "일본산", False)]
     assert items[0]["detail"].startswith("SSS 자연산 축양") and bad == []
+
+
+def test_lone_price_line_joins_previous_item():
+    # 참조은수산 연어: 가격이 품목 줄 몇 줄 아래에 따로 적혀 있다
+    text = ("🐥🐥🐥노르웨이🐥🐥🐥\n☆☆\n"
+            "연어 최상급(6~8kg) !!전날주문받아요!!예약판매입니다. !!! 마리주문받습니다!!!\n"
+            "《《《반마리는 전날매칭시 진행합니다》》》\n"
+            "‼️‼️‼️ 20.000원‼️‼️‼️  \n")
+    items, notes, bad = shops.parse_message(text)
+    assert [(i["name"], i["price"], i["size_min"], i["size_max"], i["origin"]) for i in items] == [
+        ("연어", 20000, 6.0, 8.0, "노르웨이산")]
+    assert bad == []
+    # 너무 멀리 떨어진 가격은 붙이지 않는다
+    far = "연어(6~8kg) 예약\n가\n나\n다\n라\n20.000원\n"
+    assert shops.parse_message(far)[0] == []

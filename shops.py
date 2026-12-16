@@ -357,7 +357,7 @@ def read_inbox(since):
 
 
 def item_key(item):
-    return (item["name"], item["detail"], item["size_min"], item["size_max"])
+    return (item["name"], item["detail"], item["size_min"], item["size_max"], item.get("origin"))
 
 
 def merge_revisions(date, shop, revisions):

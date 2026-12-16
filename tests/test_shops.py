@@ -318,3 +318,16 @@ def test_blend_takes_names_from_llm_and_sizes_from_rules(tmp_path, monkeypatch):
     assert (by["보리숭어"]["size_min"], by["보리숭어"]["size_max"], by["보리숭어"]["half"]) == (1.2, 1.5, False)
     assert (by["도미"]["size_min"], by["도미"]["size_max"]) == (2.3, 2.4)  # '2,4' 는 소수점
     assert by["방어"]["sold_out"] and [c["kind"] for c in checks] == ["llm_missed"]  # ❌ 는 품절
+
+
+def test_build_uses_web_items_as_is(tmp_path, monkeypatch):
+    inbox = tmp_path / "inbox"
+    inbox.mkdir()
+    msg = {"ts": "2026-12-16T07:10:00+09:00", "room": "nodosi.co.kr", "shop": "노도시", "text": "표", "hash": "w",
+           "items": [{"name": "광어", "detail": "양식 제주", "price": 32000, "size_min": 2.0, "size_max": 2.0,
+                      "half": False, "origin": "국내산", "source": "web", "note": "2kg 이상"}]}
+    (inbox / "2026-12-16.jsonl").write_text(json.dumps(msg, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(shops, "INBOX_DIR", inbox)
+    data = shops.build(datetime.date(2026, 12, 16))
+    assert [(i["shop"], i["name"], i["species"], i["price"], i["source"]) for i in data["items"]] == [
+        ("노도시", "광어", "넙치", 32000, "web")]

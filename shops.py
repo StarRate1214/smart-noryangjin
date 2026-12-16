@@ -534,8 +534,12 @@ def build(today=None, allow_api=False):
             continue
         seen.add(key)
         ts, shop = msg.get("ts", ""), msg.get("shop", "")
-        items, notes, bad = parse_message(msg["text"])
-        items, bad, found = choose(msg["text"], items, bad, allow_api)
+        if isinstance(msg.get("items"), list):  # 웹 시세(노도시): 표에서 바로 만든 품목이라 해석하지 않는다
+            items = [dict(i, species=official_species(i["name"])) for i in msg["items"]]
+            notes, bad, found = [], [], []
+        else:
+            items, notes, bad = parse_message(msg["text"])
+            items, bad, found = choose(msg["text"], items, bad, allow_api)
         for item in items:
             item.pop("_line", None)
         groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad, found))

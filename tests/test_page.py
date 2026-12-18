@@ -631,6 +631,14 @@ def test_season_tab_lists_monthly_picks_and_opens_chart(page, site):
     assert page.evaluate("view.species") == expected[0]
 
 
+def test_obok_fillet_to_calculator_sets_fee_and_half(page, site):
+    # 오복상회 필렛 품목을 계산기에 넣으면 필렛 공임 3,500원/kg 과 반 마리가 들어간다
+    it = page.evaluate("""shopCalcFields({shop: '오복상회', source: 'fillet', name: '방어', species: '방어',
+        price: 22000, size_min: 9.8, size_max: 9.8, detail: '축양 필렛 반마리', date: '2026-12-17'})""")
+    assert it["prep"] == "obokFillet" and it["prepCost"] == 3500 and it["unit"] == "half" and it["weight"] == 9.8
+    assert page.evaluate("ITEM_DEFAULT.prep") == "fillet" and page.evaluate("ITEM_DEFAULT.prepCost") == 2000
+
+
 def test_calculator_needed_weight_and_cost(page, site):
     page.click("#tab-calc")
     item = lambda i, cls: f'.calc-item[data-index="{i}"] .{cls}'  # noqa: E731
@@ -662,23 +670,23 @@ def test_calculator_needed_weight_and_cost(page, site):
     assert page.input_value(item(0, "ci-weight")) == "6"
     assert "6kg 반 마리" in page.inner_text(item(0, "ci-result"))
     assert "67,500원" in page.inner_text("#calcCost")
-    # 어종 추가: 두 번째 줄 1kg x 30,000원 + 회 4,000원 → 합계에 더해진다
+    # 어종 추가: 두 번째 줄 1kg x 30,000원 + 필렛 2,000원(기본 손질) → 합계에 더해진다
     page.click("#calcAdd")
     assert page.locator(".calc-item").count() == 2
     page.fill(item(1, "ci-price"), "30000")
     page.fill(item(1, "ci-weight"), "1")
     cost = page.inner_text("#calcCost")
-    assert "합계(2종)" in cost and "101,500원" in cost  # 67,500 + 34,000
+    assert "합계(2종)" in cost and "99,500원" in cost  # 67,500 + 32,000
     assert "2,000g" in cost and "8.0인분" in cost  # 새 줄은 앞 줄 수율(0.5)을 이어받는다: 1,500g + 1kg x 0.5
-    # 상품권 할인은 원물에만: 원물 90,000원의 10% = 9,000원, 손질비 11,500원은 그대로
+    # 상품권 할인은 원물에만: 원물 90,000원의 10% = 9,000원, 손질비 9,500원은 그대로
     page.select_option("#calcDiscountPreset", "10")
     assert page.input_value("#calcDiscount") == "10"
     cost = page.inner_text("#calcCost")
-    assert "92,500원" in cost and "상품권 할인 9,000원(10%)" in cost and "할인 전 101,500원" in cost
+    assert "90,500원" in cost and "상품권 할인 9,000원(10%)" in cost and "할인 전 99,500원" in cost
     assert "상품권 할인 6,000원" in page.inner_text(item(0, "ci-result"))  # 첫 줄 원물 60,000원의 10%
     # 직접 입력: 15% → 13,500원 할인, 빠른 선택은 '직접 입력'
     page.fill("#calcDiscount", "15")
-    assert page.input_value("#calcDiscountPreset") == "custom" and "88,000원" in page.inner_text("#calcCost")
+    assert page.input_value("#calcDiscountPreset") == "custom" and "86,000원" in page.inner_text("#calcCost")
     # 어종을 고르면 최근 거래일 평균 경락가가 들어간다
     species = page.evaluate("DATA.species.find((s) => latestPrice(s))")
     page.fill(item(1, "ci-species"), species)

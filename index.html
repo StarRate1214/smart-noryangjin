@@ -2318,8 +2318,15 @@ const sizeText = (i) => (i.size_min ? (i.size_max && i.size_max !== i.size_min ?
 // 가게 품목 → 계산기 한 줄에 넣을 값(가격, 크기 가운데 값을 한 마리 무게로)
 function shopCalcFields(i) {
   const mid = i.size_min ? Number((((i.size_min || 0) + (i.size_max || i.size_min)) / 2).toFixed(2)) : "";
-  return { species: shopName(i), price: i.price, weight: mid,
-           note: `${i.shop} ${md(i.date)} 가게 시세${i.detail ? ` (${i.detail})` : ""}` };
+  const row = { species: shopName(i), price: i.price, weight: mid,
+                note: `${i.shop} ${md(i.date)} 가게 시세${i.detail ? ` (${i.detail})` : ""}` };
+  // 오복상회(필렛 판매): 원물 kg당 값 + 필렛 공임 kg당 3,500원. 반마리 품목은 반 마리로
+  if (i.shop === "오복상회" && i.source === "fillet" && i.size_min) {
+    Object.assign(row, { prep: "obokFillet", prepCost: 3500 });
+    if (/반마리/.test(i.detail || "")) row.unit = "half";
+    row.note += " · 보관비 3,000원 별도";
+  }
+  return row;
 }
 
 // 계산기 줄의 '가게 시세' 목록: 가장 최근 날짜의 가게 품목. 어종을 넣었으면 그 어종만, 맞는 게 없으면 전부
@@ -2623,8 +2630,9 @@ const PREP_COSTS = [
   ["jeonSekko", "전어 세꼬시", 7000],
   ["jeonSlice", "전어 포 떠서 썰기", 8000],
   ["salmon", "연어 손질", 2000],
+  ["obokFillet", "오복상회 필렛(오로시)", 3500],
 ];
-const ITEM_DEFAULT = { species: "", price: "", weight: "", unit: "whole", yield2: 0.4, prep: "sashimi", prepCost: 4000, note: "" };
+const ITEM_DEFAULT = { species: "", price: "", weight: "", unit: "whole", yield2: 0.4, prep: "fillet", prepCost: 2000, note: "" };
 const CALC_DEFAULT = { people: 4, portion: 250, yield: 0.4, discount: 0, items: [{ ...ITEM_DEFAULT }] };
 // 온누리상품권·수산대전 상품권 할인율(%) 빠른 선택. 할인은 원물값에만 적용되고 손질비에는 적용되지 않는다
 const DISCOUNT_PRESETS = [0, 5, 7, 10, 20];

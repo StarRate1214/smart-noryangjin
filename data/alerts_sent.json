@@ -1,12 +1,4 @@
 {
- "2026-12-04": [
-  "auto:price|감성돔#수입|활|avg",
-  "auto:price|우럭|활|avg",
-  "auto:price|자바리|활|avg",
-  "auto:price|잿방어|활|avg",
-  "auto:price|줄돔#국산|활|avg",
-  "auto:price|흑점줄전갱이|활|avg"
- ],
  "2026-12-05": [
   "auto:price|감숭어|활|avg",
   "auto:price|부시리|활|avg",
@@ -64,5 +56,8 @@
  "2026-12-17": [
   "auto:price|감성돔#국산|활|avg",
   "auto:price|참돔#자연산|활|avg"
+ ],
+ "2026-12-19": [
+  "auto:price|농어#자연산|활|avg"
  ]
 }

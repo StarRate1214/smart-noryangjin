@@ -4,8 +4,8 @@
   "노도시": "2026-12-18T03:12:00+09:00",
   "성전물산": "2026-12-18T09:01:49+09:00",
   "오복상회": "2026-12-17T15:59:39+09:00",
-  "윤호수산": "2026-12-17T08:02:15+09:00",
-  "참조은수산": "2026-12-18T09:02:57+09:00"
+  "윤호수산": "2026-12-18T10:02:18+09:00",
+  "참조은수산": "2026-12-18T10:02:51+09:00"
  },
  "items": [
   {
@@ -21391,14 +21391,15 @@
    "date": "2026-12-18",
    "ts": "2026-12-18T09:01:49+09:00",
    "shop": "성전물산",
-   "name": "대 방어",
+   "name": "방어",
    "species": "방어",
-   "detail": "축양",
+   "detail": "축양 대",
    "price": 24000,
    "size_min": 8.0,
    "size_max": 10.0,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21411,7 +21412,8 @@
    "size_min": 2.0,
    "size_max": 2.0,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21425,7 +21427,8 @@
    "size_max": 2.5,
    "half": false,
    "note": "추천",
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21439,7 +21442,8 @@
    "size_max": 1.5,
    "half": false,
    "note": "추천 한쪽 알있지만 상태 좋아요",
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21447,12 +21451,14 @@
    "shop": "성전물산",
    "name": "도미",
    "species": "참돔",
-   "detail": "1번 통영",
+   "detail": "1번",
    "price": 27000,
    "size_min": 2.5,
    "size_max": 3.0,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm",
+   "note": "통영"
   },
   {
    "date": "2026-12-18",
@@ -21460,12 +21466,14 @@
    "shop": "성전물산",
    "name": "도미",
    "species": "참돔",
-   "detail": "2번 통영",
+   "detail": "2번",
    "price": 20000,
    "size_min": 1.8,
    "size_max": 2.2,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm",
+   "note": "통영"
   },
   {
    "date": "2026-12-18",
@@ -21478,7 +21486,8 @@
    "size_min": 3.0,
    "size_max": 3.5,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21491,7 +21500,8 @@
    "size_min": 2.0,
    "size_max": 2.5,
    "half": true,
-   "origin": "국내산"
+   "origin": "국내산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21504,7 +21514,8 @@
    "size_min": 6.0,
    "size_max": 7.0,
    "half": true,
-   "origin": "일본산"
+   "origin": "일본산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21517,7 +21528,8 @@
    "size_min": 5.4,
    "size_max": 5.8,
    "half": true,
-   "origin": "일본산"
+   "origin": "일본산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21527,10 +21539,11 @@
    "species": "강담돔",
    "detail": "1.3-1.6",
    "price": 65000,
-   "size_min": null,
-   "size_max": null,
+   "size_min": 1.3,
+   "size_max": 1.6,
    "half": false,
-   "origin": "일본산"
+   "origin": "일본산",
+   "source": "llm"
   },
   {
    "date": "2026-12-18",
@@ -21543,9 +21556,12 @@
    "size_min": 8.0,
    "size_max": 10.0,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21558,9 +21574,12 @@
    "size_min": 6.5,
    "size_max": 7.5,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21573,9 +21592,12 @@
    "size_min": 2.2,
    "size_max": 2.4,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21588,9 +21610,12 @@
    "size_min": 2.5,
    "size_max": 2.8,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21603,9 +21628,12 @@
    "size_min": 2.4,
    "size_max": 2.7,
    "half": false,
-   "note": "정품 상태최강 알없고 살찐 최상급 광어입니다",
+   "note": "정품 상태최강 알없고 살찐 최상급 광어입니다 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21618,9 +21646,12 @@
    "size_min": 2.8,
    "size_max": 3.0,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21633,9 +21664,12 @@
    "size_min": null,
    "size_max": null,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "국내산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21649,8 +21683,11 @@
    "size_max": 1.5,
    "half": false,
    "origin": "일본산",
-   "note": "기스없고 깨끗한 정품입니다",
-   "source": "llm"
+   "note": "기스없고 깨끗한 정품입니다 공지에서 빠짐",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21663,9 +21700,12 @@
    "size_min": 1.6,
    "size_max": 2.0,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "일본산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21678,9 +21718,12 @@
    "size_min": 5.3,
    "size_max": 5.6,
    "half": false,
-   "note": "정품 상태최강",
+   "note": "정품 상태최강 공지에서 빠짐",
    "origin": "일본산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21693,9 +21736,12 @@
    "size_min": 5.8,
    "size_max": 6.9,
    "half": false,
-   "note": "정품 상태최강 현장오셔서 보고사도좋습니다 최상급방어입니다 (방어는 지정어렵고 근접사이즈 맞춰드립니다",
+   "note": "정품 상태최강 현장오셔서 보고사도좋습니다 최상급방어입니다 (방어는 지정어렵고 근접사이즈 맞춰드립니다 공지에서 빠짐",
    "origin": "일본산",
-   "source": "llm"
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
   },
   {
    "date": "2026-12-18",
@@ -21708,7 +21754,369 @@
    "size_min": 6.0,
    "size_max": 8.0,
    "half": false,
+   "note": "전날주문받아요 예약판매입니다. 마리주문받습니다 공지에서 빠짐",
+   "origin": "노르웨이산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "SSSS 자연산 축양",
+   "price": 25000,
+   "size_min": 8.0,
+   "size_max": 10.0,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "SSS 자연산 축양",
+   "price": 25000,
+   "size_min": 6.5,
+   "size_max": 7.5,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "참돔",
+   "species": "참돔",
+   "detail": "SS 통영",
+   "price": 27000,
+   "size_min": 2.2,
+   "size_max": 2.4,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "참돔",
+   "species": "참돔",
+   "detail": "SSS 통영",
+   "price": 28000,
+   "size_min": 2.5,
+   "size_max": 2.8,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "광어",
+   "species": "넙치",
+   "detail": "SSS 제주",
+   "price": 36000,
+   "size_min": 2.4,
+   "size_max": 2.7,
+   "half": false,
+   "note": "정품 상태최강 알없고 살찐 최상급 광어입니다",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "광어",
+   "species": "넙치",
+   "detail": "SSSS 제주",
+   "price": 38000,
+   "size_min": 2.8,
+   "size_max": 3.0,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "전복",
+   "species": "전복",
+   "detail": "SS 완도",
+   "price": 38000,
+   "size_min": null,
+   "size_max": null,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "국내산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "강담돔",
+   "species": "강담돔",
+   "detail": "SSS 범돔",
+   "price": 70000,
+   "size_min": 1.4,
+   "size_max": 1.5,
+   "half": false,
+   "origin": "일본산",
+   "note": "기스없고 깨끗한 정품입니다",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "강담돔",
+   "species": "강담돔",
+   "detail": "SSSS 범돔",
+   "price": 80000,
+   "size_min": 1.6,
+   "size_max": 2.0,
+   "half": false,
+   "note": "정품 상태최강",
+   "origin": "일본산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "SSS",
+   "price": 33000,
+   "size_min": 5.3,
+   "size_max": 5.6,
+   "half": false,
+   "note": "정품 상태최강",
+   "sold_out": true,
+   "origin": "일본산",
+   "source": "llm",
+   "sold_out_at": "2026-12-18T10:02:51+09:00",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "SSSS",
+   "price": 35000,
+   "size_min": 5.8,
+   "size_max": 6.9,
+   "half": false,
+   "note": "정품 상태최강 현장오셔서 보고사도좋습니다 최상급방어입니다 (방어는 지정어렵고 근접사이즈 맞춰드립니다",
+   "origin": "일본산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:51+09:00",
+   "shop": "참조은수산",
+   "name": "연어",
+   "species": "연어",
+   "detail": "최상급",
+   "price": 20000,
+   "size_min": 6.0,
+   "size_max": 8.0,
+   "half": false,
    "note": "전날주문받아요 예약판매입니다. 마리주문받습니다",
+   "origin": "노르웨이산",
+   "source": "llm",
+   "updated": "2026-12-18T10:02:51+09:00"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "광어",
+   "species": "넙치",
+   "detail": "완도",
+   "price": 38000,
+   "size_min": 3.5,
+   "size_max": 3.5,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "광어",
+   "species": "넙치",
+   "detail": "양식 제주",
+   "price": 38000,
+   "size_min": 3.5,
+   "size_max": 3.5,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "광어",
+   "species": "넙치",
+   "detail": "양식 제주",
+   "price": 35000,
+   "size_min": 2.3,
+   "size_max": 2.3,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "동해 축양",
+   "price": 22000,
+   "size_min": 7.0,
+   "size_max": 7.0,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "도미",
+   "species": "참돔",
+   "detail": "통영",
+   "price": 26000,
+   "size_min": 2.0,
+   "size_max": 2.2,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "도미",
+   "species": "참돔",
+   "detail": "통영",
+   "price": 27000,
+   "size_min": 2.5,
+   "size_max": 2.5,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "돌도다리",
+   "species": "돌도다리",
+   "detail": "자연산",
+   "price": 23000,
+   "size_min": 1.3,
+   "size_max": 1.4,
+   "half": false,
+   "origin": "국내산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "찰광어",
+   "species": "찰광어",
+   "detail": "",
+   "price": 24000,
+   "size_min": 1.2,
+   "size_max": 1.2,
+   "half": false,
+   "origin": "중국산",
+   "source": "llm",
+   "note": "업다운"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "소량",
+   "price": 33000,
+   "size_min": 5.0,
+   "size_max": 5.6,
+   "half": false,
+   "origin": "일본산",
+   "source": "llm",
+   "note": "업다운, 소량"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "방어",
+   "species": "방어",
+   "detail": "소량",
+   "price": 35000,
+   "size_min": 6.0,
+   "size_max": 6.0,
+   "half": false,
+   "origin": "일본산",
+   "source": "llm",
+   "note": "업, 소량"
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "name": "연어",
+   "species": "연어",
+   "detail": "",
+   "price": 20000,
+   "size_min": 6.0,
+   "size_max": 7.0,
+   "half": false,
+   "note": "10시전에주문주세요",
    "origin": "노르웨이산",
    "source": "llm"
   }
@@ -22849,7 +23257,7 @@
   },
   {
    "date": "2026-12-18",
-   "ts": "2026-12-18T09:02:57+09:00",
+   "ts": "2026-12-18T10:02:51+09:00",
    "shop": "참조은수산",
    "notes": [
     "2026년 12월18금요일 참조은수산시세표",
@@ -22862,6 +23270,15 @@
     "텅~",
     "반마리는 전날매칭시 진행합니다",
     "번호 태이로만 주문주세요"
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "ts": "2026-12-18T10:02:18+09:00",
+   "shop": "윤호수산",
+   "notes": [
+    "2026년12월 18일 윤호수산 시세단가",
+    "금일 일본산 수량이 별로없습니다."
    ]
   }
  ],

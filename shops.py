@@ -366,9 +366,13 @@ def merge_revisions(date, shop, revisions):
     가격 기록은 지우지 않는다. 품목은 처음 본 시각(ts)을 두고, 나중 판에서 '완판'이 붙거나 줄이 빠지면
     sold_out 과 그 시각(sold_out_at)을 남긴다. 다시 나타나면 sold_out 을 푼다.
     가격이 바뀌면 처음 값을 price_first 로 둔다.
+    revisions 의 원소는 (ts, items) 또는 (ts, items, partial). partial 판(채팅으로 몇 품목만 올린 글)은
+    품목을 더하거나 고치기만 하고, 거기 없는 품목을 완판으로 돌리지 않는다.
     """
     merged = {}
-    for ts, items in revisions:
+    for rev in revisions:
+        ts, items = rev[0], rev[1]
+        partial = len(rev) > 2 and rev[2]
         if not items:
             continue  # 해석된 품목이 없는 판으로 전체를 소진 처리하지 않는다
         present = set()
@@ -389,6 +393,8 @@ def merge_revisions(date, shop, revisions):
             if item.get("sold_out"):
                 row["sold_out_at"] = sold_at or ts
         for key, row in merged.items():
+            if partial:
+                break
             if key not in present and not row.get("sold_out"):
                 row["sold_out"], row["sold_out_at"] = True, ts
                 row["note"] = (row.get("note", "") + " 공지에서 빠짐").strip()
@@ -547,10 +553,11 @@ def build(today=None, allow_api=False):
             items, bad, found = choose(msg["text"], items, bad, allow_api)
         for item in items:
             item.pop("_line", None)
-        groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad, found))
+        groups.setdefault((ts[:10], shop), []).append((ts, items, notes, bad, found, bool(msg.get("partial"))))
     for (date, shop), revs in groups.items():
-        rows += merge_revisions(date, shop, [(ts, items) for ts, items, _, _, _ in revs])
-        ts, _, notes, bad, found = revs[-1]  # 공지·못 읽은 줄·검사 결과는 마지막 판 것만
+        rows += merge_revisions(date, shop, [(ts, items, part) for ts, items, _, _, _, part in revs])
+        full = [r for r in revs if not r[5]] or revs
+        ts, _, notes, bad, found, _ = full[-1]  # 공지·못 읽은 줄·검사 결과는 마지막 (전체) 판 것만
         if notes:
             notices.append({"date": date, "ts": ts, "shop": shop, "notes": notes})
         unparsed += [{"ts": ts, "shop": shop, "line": line} for line in bad]

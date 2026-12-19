@@ -22176,7 +22176,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1.5kg 이상",
-   "species": "참숭어"
+   "species": "참숭어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22191,7 +22192,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "참숭어"
+   "species": "참숭어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22205,7 +22207,8 @@
    "half": false,
    "origin": "중국산",
    "source": "web",
-   "species": "감성돔"
+   "species": "감성돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22219,7 +22222,8 @@
    "half": false,
    "origin": "국내산",
    "source": "web",
-   "species": "감성돔"
+   "species": "감성돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22234,7 +22238,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "감성돔"
+   "species": "감성돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22249,7 +22254,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "감성돔"
+   "species": "감성돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22264,7 +22270,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "강담돔"
+   "species": "강담돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22278,8 +22285,11 @@
    "half": false,
    "origin": "국내산",
    "source": "web",
-   "note": "1kg 이상",
-   "species": "강담돔"
+   "note": "1kg 이상 공지에서 빠짐",
+   "species": "강담돔",
+   "updated": "2026-12-19T07:57:00+09:00",
+   "sold_out": true,
+   "sold_out_at": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22294,7 +22304,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2.5kg 이상",
-   "species": "넙치"
+   "species": "넙치",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22309,7 +22320,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "넙치"
+   "species": "넙치",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22324,7 +22336,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "넙치"
+   "species": "넙치",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22339,7 +22352,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "농어"
+   "species": "농어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22354,7 +22368,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "2.5kg 이상",
-   "species": "농어"
+   "species": "농어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22369,7 +22384,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "농어"
+   "species": "농어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22384,7 +22400,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "4kg 이상",
-   "species": "농어"
+   "species": "농어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22399,7 +22416,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "5kg 이상",
-   "species": "농어"
+   "species": "농어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22414,7 +22432,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "대삼치"
+   "species": "대삼치",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22429,7 +22448,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "4kg 이상",
-   "species": "대삼치"
+   "species": "대삼치",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22444,7 +22464,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22459,7 +22480,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "가성비 기준 가격",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22474,7 +22496,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2.5kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22489,7 +22512,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22504,7 +22528,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22519,7 +22544,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "2.5kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22534,7 +22560,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "참돔"
+   "species": "참돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22549,7 +22576,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1.5kg 이상",
-   "species": "돌가자미"
+   "species": "돌가자미",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22563,7 +22591,8 @@
    "half": false,
    "origin": "국내산",
    "source": "web",
-   "species": "줄돔"
+   "species": "줄돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22578,7 +22607,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "줄돔"
+   "species": "줄돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22593,7 +22623,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "줄돔"
+   "species": "줄돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22601,14 +22632,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "자연산",
-   "price": 23000,
+   "price": 27000,
    "size_min": 8.0,
    "size_max": 8.0,
    "half": false,
    "origin": "국내산",
    "source": "web",
    "note": "8kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 23000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22616,14 +22649,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "자연산",
-   "price": 24000,
+   "price": 28000,
    "size_min": 9.0,
    "size_max": 9.0,
    "half": false,
    "origin": "국내산",
    "source": "web",
    "note": "9kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 24000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22631,14 +22666,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "자연산",
-   "price": 26000,
+   "price": 35000,
    "size_min": 10.0,
    "size_max": 10.0,
    "half": false,
    "origin": "국내산",
    "source": "web",
    "note": "10kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 26000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22646,14 +22683,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "양식 가성비",
-   "price": 28000,
+   "price": 30000,
    "size_min": null,
    "size_max": null,
    "half": false,
    "origin": "일본산",
    "source": "web",
    "note": "가성비 기준 가격",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 28000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22668,7 +22707,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "4kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22676,14 +22716,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "양식",
-   "price": 30000,
+   "price": 34000,
    "size_min": 6.0,
    "size_max": 6.0,
    "half": false,
    "origin": "일본산",
    "source": "web",
    "note": "6kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 30000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22691,14 +22733,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "양식",
-   "price": 32000,
+   "price": 37000,
    "size_min": 7.0,
    "size_max": 7.0,
    "half": false,
    "origin": "일본산",
    "source": "web",
    "note": "7kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 32000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22713,7 +22757,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "5kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22721,14 +22766,16 @@
    "shop": "노도시",
    "name": "방어",
    "detail": "양식",
-   "price": 34000,
+   "price": 37000,
    "size_min": 8.0,
    "size_max": 8.0,
    "half": false,
    "origin": "일본산",
    "source": "web",
    "note": "8kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "price_first": 34000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22743,7 +22790,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "9kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22758,7 +22806,8 @@
    "origin": "일본산",
    "source": "web",
    "note": "10kg 이상",
-   "species": "방어"
+   "species": "방어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22772,7 +22821,8 @@
    "half": false,
    "origin": "일본산",
    "source": "web",
-   "species": "벤자리"
+   "species": "벤자리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22780,13 +22830,15 @@
    "shop": "노도시",
    "name": "붉바리",
    "detail": "자연산",
-   "price": 80000,
+   "price": 75000,
    "size_min": 0.5,
    "size_max": 0.9,
    "half": false,
    "origin": "국내산",
    "source": "web",
-   "species": "붉바리"
+   "species": "붉바리",
+   "price_first": 80000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22801,7 +22853,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1kg 이상",
-   "species": "붉바리"
+   "species": "붉바리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22816,7 +22869,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1.5kg 이상",
-   "species": "붉바리"
+   "species": "붉바리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22831,7 +22885,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "붉바리"
+   "species": "붉바리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22846,7 +22901,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "어름돔"
+   "species": "어름돔",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22861,7 +22917,8 @@
    "origin": "노르웨이산",
    "source": "web",
    "note": "6kg 이상",
-   "species": "연어"
+   "species": "연어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22876,7 +22933,8 @@
    "origin": "노르웨이산",
    "source": "web",
    "note": "2kg급(2.0~2.9) 기준 가격",
-   "species": "연어"
+   "species": "연어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22891,7 +22949,8 @@
    "origin": "노르웨이산",
    "source": "web",
    "note": "EA 기준 가격",
-   "species": "연어머리"
+   "species": "연어머리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22906,7 +22965,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "자바리"
+   "species": "자바리",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22921,7 +22981,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "4kg 이상",
-   "species": "점성어"
+   "species": "점성어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22936,7 +22997,8 @@
    "origin": "원양산",
    "source": "web",
    "note": "kg 기준 가격",
-   "species": "참다랑어뱃살"
+   "species": "참다랑어뱃살",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22951,7 +23013,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "BOX(대) 기준 가격",
-   "species": "청어"
+   "species": "청어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22965,7 +23028,8 @@
    "half": false,
    "origin": "국내산",
    "source": "web",
-   "species": "활전갱이"
+   "species": "활전갱이",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22980,7 +23044,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg/box 기준 가격",
-   "species": "굴"
+   "species": "굴",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -22995,7 +23060,8 @@
    "origin": "베트남산",
    "source": "web",
    "note": "20미 기준 가격",
-   "species": "노바시새우"
+   "species": "노바시새우",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23010,7 +23076,8 @@
    "origin": "베트남산",
    "source": "web",
    "note": "900g (31/40) 기준 가격",
-   "species": "다이아몬드탈각새우"
+   "species": "다이아몬드탈각새우",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23024,7 +23091,8 @@
    "half": false,
    "origin": "러시아산",
    "source": "web",
-   "species": "대게"
+   "species": "대게",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23039,7 +23107,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "2kg 이상",
-   "species": "돌문어"
+   "species": "돌문어",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23054,7 +23123,8 @@
    "origin": "러시아산",
    "source": "web",
    "note": "3kg 이상",
-   "species": "레드킹크랩"
+   "species": "레드킹크랩",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23062,14 +23132,16 @@
    "shop": "노도시",
    "name": "북쪽분홍새우",
    "detail": "저인망 단새우 2kg/box",
-   "price": 60000,
+   "price": 58000,
    "size_min": null,
    "size_max": null,
    "half": false,
    "origin": "국내산",
    "source": "web",
    "note": "2kg/box 기준 가격",
-   "species": "북쪽분홍새우"
+   "species": "북쪽분홍새우",
+   "price_first": 60000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23084,7 +23156,8 @@
    "origin": "말레이시아산",
    "source": "web",
    "note": "10미 500g(박스) 기준 가격",
-   "species": "블랙타이거새우"
+   "species": "블랙타이거새우",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23099,7 +23172,8 @@
    "origin": "페루산",
    "source": "web",
    "note": "100g (팩) 기준 가격",
-   "species": "우니"
+   "species": "우니",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23114,7 +23188,8 @@
    "origin": "미국산",
    "source": "web",
    "note": "100g (팩) 기준 가격",
-   "species": "우니"
+   "species": "우니",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23129,7 +23204,8 @@
    "origin": "캐나다산",
    "source": "web",
    "note": "100g (팩) 기준 가격",
-   "species": "우니"
+   "species": "우니",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23144,7 +23220,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "25미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23152,14 +23229,16 @@
    "shop": "노도시",
    "name": "전복",
    "detail": "양식 15미",
-   "price": 33000,
+   "price": 32000,
    "size_min": null,
    "size_max": null,
    "half": false,
    "origin": "국내산",
    "source": "web",
    "note": "15미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "price_first": 33000,
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23174,7 +23253,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "12미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23189,7 +23269,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "10미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23204,7 +23285,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "9미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23219,7 +23301,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "8미 기준 가격",
-   "species": "전복"
+   "species": "전복",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23234,7 +23317,8 @@
    "origin": "국내산",
    "source": "web",
    "note": "1코 (5개) 기준 가격",
-   "species": "키조개관자"
+   "species": "키조개관자",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",
@@ -23249,7 +23333,8 @@
    "origin": "중국산",
    "source": "web",
    "note": "Pack 기준 가격",
-   "species": "키조개관자"
+   "species": "키조개관자",
+   "updated": "2026-12-19T07:57:00+09:00"
   },
   {
    "date": "2026-12-19",

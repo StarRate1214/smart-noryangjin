@@ -4,8 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
-    # 수집폰이 매시간 올리는 확인 시각(status.json)만 바뀐 커밋은 코드·자료 검사와 상관없어 돌리지 않는다
-    paths-ignore: ["data/shops/status.json"]
+    # 수집폰이 올리는 가게 시세 자료(data/shops/ 아래)만 바뀐 커밋은 돌리지 않는다. 해석은 shops.yml 이 맡고,
+    # 코드 오류 하나가 자료 커밋마다 실패 알림으로 반복되던 것(2026-12-18~21, 17건)을 막는다
+    paths-ignore: ["data/shops/**"]
   workflow_dispatch:
 
 permissions:

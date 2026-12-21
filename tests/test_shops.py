@@ -335,7 +335,8 @@ def test_build_uses_web_items_as_is(tmp_path, monkeypatch):
 
 def test_partial_revision_does_not_sell_out_others():
     # 채팅으로 한 품목만 올린 글(partial)은 공지의 다른 품목을 완판으로 돌리지 않는다
-    a = {"name": "방어", "detail": "", "price": 22000, "size_min": 9.0, "size_max": 9.0, "half": False, "origin": "국내산"}
+    a = {"name": "방어", "detail": "", "price": 22000, "size_min": 9.0, "size_max": 9.0, "half": False,
+         "origin": "국내산"}
     b = dict(a, name="참돔", price=20000, size_min=2.0, size_max=2.0)
     b2 = dict(b, price=18000)
     rows = shops.merge_revisions("2026-12-18", "가게", [("t1", [a, b]), ("t2", [b2], True)])

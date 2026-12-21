@@ -1211,6 +1211,168 @@
   ],
   "model": "gemini-3.5-flash-lite"
  },
+ "1859c25d2419469186e590df221bbea199e465df": {
+  "at": "2026-12-21T23:06:48+00:00",
+  "items": [
+   {
+    "detail": "양식 제주",
+    "half": false,
+    "line": "양식제주광어(3k)업ㅡ38000",
+    "name": "광어",
+    "note": "",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38000",
+    "size_max": 3.0,
+    "size_min": 3.0,
+    "sold_out": false
+   },
+   {
+    "detail": "양식 제주",
+    "half": false,
+    "line": "양식제주광어(2.3k)업다운ㅡ35000",
+    "name": "광어",
+    "note": "",
+    "origin": "국내산",
+    "price": 35000,
+    "price_text": "35000",
+    "size_max": 2.3,
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "동해 축양",
+    "half": false,
+    "line": "동해방어축양(7~8k)업다운ㅡ28000",
+    "name": "방어",
+    "note": "",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "28000",
+    "size_max": 8.0,
+    "size_min": 7.0,
+    "sold_out": false
+   },
+   {
+    "detail": "동해 축양",
+    "half": false,
+    "line": "동해방어축양(10k)업ㅡ32000",
+    "name": "방어",
+    "note": "",
+    "origin": "국내산",
+    "price": 32000,
+    "price_text": "32000",
+    "size_max": 10.0,
+    "size_min": 10.0,
+    "sold_out": false
+   },
+   {
+    "detail": "통영",
+    "half": false,
+    "line": "통영도미 (2~2.2k)업다운ㅡ26000",
+    "name": "도미",
+    "note": "",
+    "origin": "국내산",
+    "price": 26000,
+    "price_text": "26000",
+    "size_max": 2.2,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "통영",
+    "half": false,
+    "line": "통영도미(2.6~3k)업다운ㅡ27000",
+    "name": "도미",
+    "note": "",
+    "origin": "국내산",
+    "price": 27000,
+    "price_text": "27000",
+    "size_max": 3.0,
+    "size_min": 2.6,
+    "sold_out": false
+   },
+   {
+    "detail": "보령",
+    "half": false,
+    "line": "보령 참숭어(1~1.2k)업다운ㅡ15000",
+    "name": "참숭어",
+    "note": "",
+    "origin": "국내산",
+    "price": 15000,
+    "price_text": "15000",
+    "size_max": 1.2,
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "보령",
+    "half": false,
+    "line": "보령 참숭어(1.4~1.5k)업다운ㅡ18000",
+    "name": "참숭어",
+    "note": "",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "18000",
+    "size_max": 1.5,
+    "size_min": 1.4,
+    "sold_out": false
+   },
+   {
+    "detail": "",
+    "half": false,
+    "line": "찰광어(1.2k)업다운ㅡ25000",
+    "name": "찰광어",
+    "note": "",
+    "origin": "중국산",
+    "price": 25000,
+    "price_text": "25000",
+    "size_max": 1.2,
+    "size_min": 1.2,
+    "sold_out": false
+   },
+   {
+    "detail": "일산",
+    "half": false,
+    "line": "일산방어(4.5k)업다운ㅡ32000",
+    "name": "방어",
+    "note": "",
+    "origin": "일본산",
+    "price": 32000,
+    "price_text": "32000",
+    "size_max": 4.5,
+    "size_min": 4.5,
+    "sold_out": false
+   },
+   {
+    "detail": "일산",
+    "half": false,
+    "line": "일산방어(5~5.6k)업ㅡ34000",
+    "name": "방어",
+    "note": "",
+    "origin": "일본산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_max": 5.6,
+    "size_min": 5.0,
+    "sold_out": false
+   },
+   {
+    "detail": "",
+    "half": false,
+    "line": "연어1k20000(6~7k사이)10시전에주문주세요",
+    "name": "연어",
+    "note": "10시전에주문주세요",
+    "origin": "노르웨이산",
+    "price": 20000,
+    "price_text": "1k20000",
+    "size_max": 7.0,
+    "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.8-flash"
+ },
  "1c49bd0401595328a7cb0a615efd8064f17dcae8": {
   "at": "2026-12-21T01:05:13+00:00",
   "items": [
@@ -9058,6 +9220,84 @@
   ],
   "model": "gemini-3.8-flash"
  },
+ "94bcaba1e5e55cb6754f430ba444846a406438ea": {
+  "at": "2026-12-21T23:06:24+00:00",
+  "items": [
+   {
+    "detail": "자연산",
+    "half": false,
+    "line": "🅰️참숭어 (자연산) kg 1.8만원 (1.3-1.7kg 위아래)",
+    "name": "참숭어",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "1.8만원",
+    "size_max": 1.7,
+    "size_min": 1.3,
+    "sold_out": false
+   },
+   {
+    "detail": "통영",
+    "half": true,
+    "line": "🅰️도미  (통영) kg  2.8 만원 (2.5-3.0kg) (반/반)",
+    "name": "도미",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "2.8 만원",
+    "size_max": 3.0,
+    "size_min": 2.5,
+    "sold_out": false
+   },
+   {
+    "detail": "완도",
+    "half": true,
+    "line": "🅰️광어  (완도) kg3.7만원(3.5-4.0kg↕️)(반/반)",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "3.7만원",
+    "size_max": 4.0,
+    "size_min": 3.5,
+    "sold_out": false
+   },
+   {
+    "detail": "제주",
+    "half": false,
+    "line": "🅰️광어  (제주) kg3.5만원(2.0-2.5kg↕️)",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 35000,
+    "price_text": "3.5만원",
+    "size_max": 2.5,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️방 어(1번)  kg 3.8 만원  (6.5-7.5kg )(반/반)",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 38000,
+    "price_text": "3.8 만원",
+    "size_max": 7.5,
+    "size_min": 6.5,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": true,
+    "line": "🅰️방 어(2번)  kg 3.5 만원  (5.8-6.4kg )(반/반)",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 35000,
+    "price_text": "3.5 만원",
+    "size_max": 6.4,
+    "size_min": 5.8,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.8-flash"
+ },
  "97710d71f609135802c59cbb8360428fd7e8108d": {
   "at": "2026-12-19T01:06:31+00:00",
   "items": [
@@ -10012,6 +10252,116 @@
     "price": 20000,
     "price_text": "1k20000",
     "size_max": 7.0,
+    "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.8-flash"
+ },
+ "a104adad2161f5fe2ee69c44ea0f8fe999601200": {
+  "at": "2026-12-21T23:08:43+00:00",
+  "items": [
+   {
+    "detail": "SSS 축양",
+    "half": false,
+    "line": "SSS 축양방어 33.000원 (10kg↕️) 정품 상태최강(소량)",
+    "name": "방어",
+    "note": "정품 상태최강(소량)",
+    "origin": "국내산",
+    "price": 33000,
+    "price_text": "33.000원",
+    "size_max": 10.0,
+    "size_min": 10.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 통영",
+    "half": false,
+    "line": "SS 참돔(통영) 28.000원 (2.4~2.8kg↕️) 정품 상태최강",
+    "name": "참돔",
+    "note": "정품 상태최강 (통통한 정품참돔입니다)",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "28.000원",
+    "size_max": 2.8,
+    "size_min": 2.4,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 제주",
+    "half": false,
+    "line": "SSS 광어 (제주) 36.000원 (2.4~2.7kg) 정품 상태최강",
+    "name": "광어",
+    "note": "정품 상태최강 (알없고 살찐 최상급 광어입니다)",
+    "origin": "국내산",
+    "price": 36000,
+    "price_text": "36.000원",
+    "size_max": 2.7,
+    "size_min": 2.4,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS 제주",
+    "half": false,
+    "line": "SSSS 광어(제주) 38.000원(2.8~3.2kg) 정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "name": "광어",
+    "note": "정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": 3.2,
+    "size_min": 2.8,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 완도",
+    "half": false,
+    "line": "SS 완도전복 38.000원 (10~11미) 정품 상태최강",
+    "name": "전복",
+    "note": "10~11미 정품 상태최강",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": null,
+    "size_min": null,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS",
+    "half": false,
+    "line": "SSS 방어(일본산) 36.000원 (5.5~6kg↕️)정품 상태최강 (잘살아있는 정품 방어입니다)",
+    "name": "방어",
+    "note": "정품 상태최강 (잘살아있는 정품 방어입니다)",
+    "origin": "일본산",
+    "price": 36000,
+    "price_text": "36.000원",
+    "size_max": 6.0,
+    "size_min": 5.5,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS",
+    "half": false,
+    "line": "SSSS 방어(일본산) 38.000원 (6.1~6.8kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "정품 상태최강 (현장오셔서 보고사도좋습니다 최상급방어입니다) ((방어는 지정어렵고 근접사이즈 맞춰드립니다)",
+    "origin": "일본산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": 6.8,
+    "size_min": 6.1,
+    "sold_out": false
+   },
+   {
+    "detail": "최상급",
+    "half": true,
+    "line": "연어 최상급(6~8kg) !!전날주문받아요!!예약판매입니다. !!! 마리주문받습니다!!!",
+    "name": "연어",
+    "note": "!!전날주문받아요!!예약판매입니다. !!! 마리주문받습니다!!! 《《《반마리는 전날매칭시 진행합니다》》》",
+    "origin": "노르웨이",
+    "price": 20000,
+    "price_text": "20.000원",
+    "size_max": 8.0,
     "size_min": 6.0,
     "sold_out": false
    }

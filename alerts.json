@@ -20,5 +20,24 @@
       "strength": 0
     }
   },
-  "rules": []
+  "rules": [],
+  "shop": {
+    "enabled": true,
+    "targets": [
+      {
+        "species": "잿방어",
+        "origin": "",
+        "max_price": 30000
+      }
+    ],
+    "species": [],
+    "drop": {
+      "enabled": true,
+      "pct": 10
+    },
+    "restock": {
+      "enabled": true,
+      "days": 5
+    }
+  }
 }

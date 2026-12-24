@@ -1,0 +1,51 @@
+name: Shop price alerts
+
+# 수집폰이 가게 시세(prices.json)나 확인 시각(status.json)을 올릴 때마다 새 알림이 있는지 보고 ntfy 로 보낸다.
+# status.json 은 매시간 올라와, 밤에 걸려 미뤄 둔 알림을 아침에 보내는 계기가 된다.
+on:
+  push:
+    branches: [main]
+    paths: ["data/shops/prices.json", "data/shops/status.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shop-alerts
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 앞 실행이 남긴 발송 기록을 읽도록 트리거한 커밋이 아니라 main 의 최신 상태를 받는다
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Send alerts
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          PAGE_URL: ${{ vars.PAGE_URL }}
+        run: python shop_alerts.py --send
+      - name: Commit sent record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f data/shops/alerts_sent.json ] || exit 0
+          git add data/shops/alerts_sent.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: record shop alerts"
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase origin main || true
+            sleep $((i * 5))
+          done
+          exit 1

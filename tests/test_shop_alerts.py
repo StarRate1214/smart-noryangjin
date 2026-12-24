@@ -68,6 +68,27 @@ def test_restock_needs_a_gap_the_shop_was_posting_through():
     assert fired(cfg, rows + posting + recent) == []                # 다른 가게에 있었다
 
 
+def test_picked_species_restocks_at_any_price_after_a_long_absence():
+    restock = {"enabled": True, "days": 5}
+    posting = [item(date=f"2026-12-{d}", species="넙치", name="광어") for d in (18, 20)]
+    rows = posting + [item(species="잿방어", name="잿방어", price=38000)]
+    target = {"species": "잿방어", "origin": "", "max_price": 30000}
+    assert fired(config(restock=restock), rows) == []  # 고르지 않은 처음 보는 어종
+    (alert,) = shop_alerts.evaluate(config(restock=restock, targets=[target]), rows, TODAY)
+    assert alert["kind"] == "restock" and "38,000원/kg" in shop_alerts.describe(alert)
+    assert fired(config(restock=restock, targets=[{**target, "origin": "국내산"}]), rows) == []
+    assert fired(config(restock=restock, species=["잿방어"]), rows) == [("restock", "가게가", 38000)]
+    # 관심 어종을 따로 정해도 목표가 어종의 재입고는 본다
+    assert fired(config(restock=restock, species=["넙치"], targets=[target]), rows) == [("restock", "가게가", 38000)]
+    # 다음 날에도 있으면 재입고가 아니다
+    yesterday = [item(date="2026-12-23", species="잿방어", name="잿방어", price=38000)]
+    assert fired(config(restock=restock, targets=[target]), rows + yesterday) == []
+    # 목표가 이하로 다시 나오면 한 줄로 합친다
+    cheap = posting + [item(species="잿방어", name="잿방어", price=28000)]
+    (alert,) = shop_alerts.evaluate(config(restock=restock, targets=[target]), cheap, TODAY)
+    assert alert["kind"] == "target" and "없다가 나옴" in alert["why"]
+
+
 def run_at(monkeypatch, tmp_path, rows, hour, cfg):
     sent = []
     monkeypatch.setattr(shops, "PRICES_FILE", tmp_path / "prices.json")

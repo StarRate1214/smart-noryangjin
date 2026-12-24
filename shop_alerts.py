@@ -7,7 +7,8 @@
 알림 종류(설정은 alerts.json 의 shop, 형식 검사는 alerts.py):
     목표가  정해 둔 어종·산지가 kg당 목표 가격 이하로 나왔을 때
     인하    같은 가게가 같은 품목(어종·산지·양식 구분·크기)을 직전 시세보다 N% 이상 내렸을 때
-    재입고  며칠 동안 어느 가게에도 없던 어종·산지가 다시 나왔을 때
+    재입고  며칠 동안 어느 가게에도 없던 어종·산지가 다시 나왔을 때. 목표가·관심 어종으로 정한 것은
+            남겨 둔 시세(shops.KEEP_DAYS)에 아예 없다가 나와도, 목표가보다 비싸도 알린다
 수집폰이 시세를 매시간 올리므로 한 번에 걸린 것은 메시지 하나로 묶고, 밤에는 미뤘다가 아침에 보낸다.
 """
 
@@ -101,26 +102,37 @@ def find_drops(config, today_items, items):
             yield {"kind": "drop", "item": item, "why": f"{before:,}원에서 {cut:.0f}% 내림"}
 
 
+def is_picked(item, config):
+    """사용자가 목표가나 관심 어종으로 직접 고른 품목."""
+    return item["species"] in config["species"] or any(
+        t["species"] == item["species"] and t.get("origin") in (None, "", item.get("origin"))
+        for t in config["targets"])
+
+
 def find_restocks(config, today_items, items, today):
     groups = {}
     for item in today_items:
-        if wanted(item, config["species"]):
+        if wanted(item, config["species"]) or is_picked(item, config):
             groups.setdefault((item["species"], item.get("origin")), []).append(item)
     for (species, origin), now in groups.items():
         seen = [i["date"] for i in items if i["date"] < today and i["species"] == species
                 and i.get("origin") == origin and was_available(i)]
-        if not seen:
-            continue  # 처음 보는 어종은 재입고가 아니다
-        last = max(seen)
-        gap = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(last)).days
-        if gap <= config["restock"]["days"]:
-            continue
+        if seen:
+            last = max(seen)
+            gap = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(last)).days
+            if gap <= config["restock"]["days"]:
+                continue
+            why = f"{gap}일 만에 나옴"
+        elif is_picked(now[0], config):
+            last, why = days_before(today, shops.KEEP_DAYS), f"{shops.KEEP_DAYS}일 넘게 없다가 나옴"
+        else:
+            continue  # 고르지 않은 어종은 처음 보는 이름일 때 알리지 않는다(표기만 달라진 일이 많다)
         # 그 사이 시세를 안 올린(못 모은) 가게라면 없었는지 알 수 없다. 다른 품목은 올렸던 가게만 센다
         shops_now = {i["shop"] for i in now}
         posted = {(i["shop"], i["date"]) for i in items if last < i["date"] < today and i["shop"] in shops_now}
         known = [i for i in now if sum(shop == i["shop"] for shop, _ in posted) >= 2]
         if known:
-            yield {"kind": "restock", "item": min(known, key=lambda i: i["price"]), "why": f"{gap}일 만에 나옴"}
+            yield {"kind": "restock", "item": min(known, key=lambda i: i["price"]), "why": why}
 
 
 def evaluate(config, items, today):
@@ -139,11 +151,11 @@ def evaluate(config, items, today):
         key = alert["kind"], alert["item"]["shop"], alert["item"]["species"], alert["item"].get("origin")
         if key not in best or alert["item"]["price"] < best[key]["item"]["price"]:
             best[key] = alert
-    # 목표가에 걸린 품목이 값도 내렸으면 한 줄로 합친다
+    # 목표가에 걸린 품목이 값도 내렸거나 오랜만에 나왔으면 한 줄로 합친다
     out = []
     for (kind, *where), alert in best.items():
         target = best.get(("target", *where))
-        if kind == "drop" and target and target["item"] is alert["item"]:
+        if kind != "target" and target and target["item"] is alert["item"]:
             target["why"] += f", {alert['why']}"
         else:
             out.append(alert)

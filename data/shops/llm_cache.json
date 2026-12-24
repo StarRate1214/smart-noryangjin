@@ -9487,6 +9487,129 @@
   ],
   "model": "gemini-3.5-flash-lite"
  },
+ "8c0c0aaad1e68200514e7069258c143c6ebcc5bb": {
+  "at": "2026-12-24T23:08:22+00:00",
+  "items": [
+   {
+    "detail": "축양 1번",
+    "half": true,
+    "line": "🅰️방어(축양)1번 kg 2.5만원 (8.0-10kg)(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 25000,
+    "price_text": "2.5만원",
+    "size_max": 10.0,
+    "size_min": 8.0,
+    "sold_out": false
+   },
+   {
+    "detail": "축양 2번",
+    "half": true,
+    "line": "🅰️방어(축양)2번 kg 2.3만원 (7.0-7.8kg)(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 23000,
+    "price_text": "2.3만원",
+    "size_max": 7.8,
+    "size_min": 7.0,
+    "sold_out": false
+   },
+   {
+    "detail": "양식",
+    "half": false,
+    "line": "🅰️참숭어 (양식)  kg 2.6만원 (1.2-1.6kg )",
+    "name": "참숭어",
+    "note": "",
+    "origin": "국내산",
+    "price": 26000,
+    "price_text": "2.6만원",
+    "size_max": 1.6,
+    "size_min": 1.2,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️도미 (1번)     kg  3.0 만원 (2.5-3.0kg) (반/반)",
+    "name": "도미",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 30000,
+    "price_text": "3.0 만원",
+    "size_max": 3.0,
+    "size_min": 2.5,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": false,
+    "line": "🅰️도미 (2번)     kg  2.8만원 (2.0-2.4kg)",
+    "name": "도미",
+    "note": "",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "2.8만원",
+    "size_max": 2.4,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "완도",
+    "half": true,
+    "line": "🅰️광어  (완도) kg3.8만원(3.5-4.0kg↕️)(반/반)",
+    "name": "광어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "3.8만원",
+    "size_max": 4.0,
+    "size_min": 3.5,
+    "sold_out": false
+   },
+   {
+    "detail": "제주",
+    "half": false,
+    "line": "🅰️광어  (제주)  kg3.5만원(2.0-2.5kg)",
+    "name": "광어",
+    "note": "",
+    "origin": "국내산",
+    "price": 35000,
+    "price_text": "3.5만원",
+    "size_max": 2.5,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️방 어(1번)   kg 4.5만원  (6.0-7.5kg )(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "일본산",
+    "price": 45000,
+    "price_text": "4.5만원",
+    "size_max": 7.5,
+    "size_min": 6.0,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": true,
+    "line": "🅰️방 어(2번)  kg 4.3만원  (5.5kg )(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "일본산",
+    "price": 43000,
+    "price_text": "4.3만원",
+    "size_max": 5.5,
+    "size_min": 5.5,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
  "927a4d4ec7d4376e74e61b4958573ca21844d9d9": {
   "at": "2026-12-16T03:51:29+00:00",
   "items": [

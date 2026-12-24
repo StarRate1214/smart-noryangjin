@@ -230,6 +230,7 @@
   .auto-settings { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px; border: 1px solid var(--line);
                    border-radius: 10px; background: #fff; font-size: .88rem; }
   .auto-settings.off { opacity: .55; }
+  .auto-settings input[type="text"] { width: 160px; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font: inherit; }
   .auto-settings input[type="number"] { width: 76px; height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font: inherit; }
   .auto-settings select { height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; font: inherit; font-size: .88rem; max-width: 100%; }
   .auto-settings .says { color: var(--navy); font-size: .82rem; }
@@ -551,6 +552,13 @@
       <div id="autoBox"></div>
       <p class="hint">시장이 매일 내는 '활어 입하량' 표의 품목을 기본으로 감시합니다(스위치로 끄고, 표에 없는 어종은 더할 수 있습니다). 기본값은 '활어 입하량이 평소의 1.5배 이상·300kg 이상 늘고 그리고 평균가가 10% 이상 내린 날'입니다. 물량이 몰려 경매가가 떨어지는, 사기 좋은 날을 잡습니다. 최근 1년 자료로는 하루 0.9건(일주일 5건 정도)입니다.
         '강도'는 평소 출렁임의 몇 배 이상 벗어나야 하는지로, 늘 크게 출렁이는 어종이 매일 걸리지 않게 합니다(0이면 보지 않음).</p>
+    </div>
+
+    <div class="panel">
+      <h2>가게 시세 알림</h2>
+      <div id="shopAlertBox"></div>
+      <p class="hint">수집폰이 가게 시세를 새로 올릴 때마다(보통 매시간) 확인하고, 걸린 것을 메시지 하나로 묶어 보냅니다. 완판된 품목은 빼고, 밤 11시~아침 7시에 걸린 것은 아침에 보냅니다.
+        목표가 알림은 같은 가게에서 값이 더 내리지 않으면 7일 동안 다시 보내지 않습니다. 관심 어종을 비우면 인하·재입고를 모든 어종에서 봅니다.</p>
     </div>
 
     <div class="panel">
@@ -980,7 +988,16 @@ function openAlertKey(key) {
 }
 
 // 주소의 #price?species=농어&state=활&kind=자연산 (ntfy 알림을 눌렀을 때 들어오는 주소)
+// '#shops', '#shops?species=방어' 는 가게 시세 알림을 눌렀을 때 들어온다
 function openFromHash() {
+  const shop = location.hash.match(/^#shops(?:\?(.*))?$/);
+  if (shop) {
+    const species = new URLSearchParams(shop[1] || "").get("species") || "";
+    Object.assign(shopView, { date: null, mode: "species", species: species ? speciesLabel(species) : "" });
+    history.replaceState(null, "", location.pathname + location.search);
+    showView("shops");
+    return true;
+  }
   const m = location.hash.match(/^#price\?(.*)$/);
   if (!m) return false;
   const q = new URLSearchParams(m[1]);
@@ -1677,9 +1694,17 @@ function normalizeRule(r) {
   Object.entries(r).forEach(([k, v]) => { (CONDITION_KEYS.includes(k) ? cond : rest)[k] = v; });
   return { ...rest, match: "all", conditions: [cond] };
 }
-const normalizeConfig = (c) => ({ auto: normalizeAuto(c.auto), rules: (c.rules || []).map(normalizeRule) });
+// 가게 시세 알림 설정. alerts.py 의 SHOP_DEFAULT, normalize_shop 과 같다
+const SHOP_ALERT_ORIGINS = ["", "국내산", "일본산", "중국산", "노르웨이산", "러시아산"];
+function normalizeShop(s) {
+  s = s || {};
+  return { enabled: s.enabled ?? true, targets: (s.targets || []).map((t) => ({ ...t })), species: [...(s.species || [])],
+           drop: { enabled: true, pct: 10, ...(s.drop || {}) }, restock: { enabled: true, days: 5, ...(s.restock || {}) } };
+}
+const normalizeConfig = (c) => ({ auto: normalizeAuto(c.auto), rules: (c.rules || []).map(normalizeRule), shop: normalizeShop(c.shop) });
 let savedAlerts = JSON.stringify(normalizeConfig((DATA.alerts || {}).config || {}));
-let alertDraft = normalizeConfig(load("nr.alertDraft", null) || JSON.parse(savedAlerts));
+// 가게 시세 알림이 생기기 전에 임시 저장한 초안에는 shop 이 없어 저장된 값으로 채운다
+let alertDraft = normalizeConfig({ shop: JSON.parse(savedAlerts).shop, ...(load("nr.alertDraft", null) || JSON.parse(savedAlerts)) });
 const unitOf = (metric) => (metric === "volume" ? "kg" : "원");
 
 // 이 알림의 목적은 값이 떨어지는 날을 잡는 것이라 새 조건은 '평균가 하락'으로 시작한다
@@ -1739,6 +1764,13 @@ function cleanConfig(config) {
         ? { metric: c.metric, type: "level", op: c.op || "above", value: c.value }
         : { metric: c.metric, type: "change", base_days: c.base_days, direction: c.direction, unit: c.unit, value: c.value })),
     })),
+    shop: {
+      enabled: !!config.shop.enabled,
+      targets: config.shop.targets.map((t) => ({ species: t.species, origin: t.origin || "", max_price: t.max_price })),
+      species: [...config.shop.species],
+      drop: { enabled: !!config.shop.drop.enabled, pct: config.shop.drop.pct },
+      restock: { enabled: !!config.shop.restock.enabled, days: config.shop.restock.days },
+    },
   };
 }
 
@@ -1966,10 +1998,84 @@ function renderAuto() {
   box.append(settings);
 }
 
+function validateShop(s) {
+  const errors = [], whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  s.targets.forEach((t, i) => {
+    if (!t.species) errors.push(`가게 시세 목표 ${i + 1}: 어종을 넣으세요`);
+    if (!whole(t.max_price, 1000, 1000000)) errors.push(`가게 시세 목표 ${i + 1}: 가격은 1,000~1,000,000원이어야 합니다`);
+  });
+  if (!whole(s.drop.pct, 1, 60)) errors.push("가게 시세: 인하율은 1~60%여야 합니다");
+  if (!whole(s.restock.days, 1, 30)) errors.push("가게 시세: 재입고 기준은 1~30일이어야 합니다");
+  return errors;
+}
+
+// 화면 이름(광어, 광어(넙치))으로 넣어도 시장 표기(넙치)로 저장한다. 시장에 없는 어종은 가게 표기 그대로 쓴다
+function shopSpeciesKey(text) {
+  const q = text.trim();
+  return DATA.species.find((s) => s === q || speciesLabel(s) === q || LABELS[s] === q) || q;
+}
+
+function renderShopAlerts() {
+  const box = document.getElementById("shopAlertBox"), s = alertDraft.shop;
+  const toggle = (checked, name, onChange) => {
+    const input = el("input", { type: "checkbox", "aria-label": name });
+    input.checked = checked;
+    input.addEventListener("change", () => { onChange(input.checked); changeDraft(); });
+    const wrap = el("label", { class: "switch" });
+    wrap.append(input, el("span", { class: "track" }), el("span", {}, name));
+    return wrap;
+  };
+  const number = (value, label, onChange) => {
+    const input = el("input", { type: "number", min: "1", value: Number.isFinite(value) ? String(value) : "", "aria-label": label });
+    input.addEventListener("change", () => { onChange(input.value === "" ? null : Number(input.value)); changeDraft(); });
+    return input;
+  };
+  const speciesInput = (value, label, onChange) => {
+    const input = el("input", { type: "text", list: "shopAlertSpecies", value, placeholder: "예: 방어, 광어", "aria-label": label });
+    input.addEventListener("change", () => onChange(shopSpeciesKey(input.value)));
+    return input;
+  };
+  const body = el("div", { class: "auto-settings" + (s.enabled ? "" : " off") });
+  s.targets.forEach((t, i) => {
+    const row = el("div", { class: "rule-head", "data-target": String(i) });
+    const remove = el("button", { type: "button", class: "step-btn", "aria-label": `목표 ${i + 1} 삭제` }, "삭제");
+    remove.addEventListener("click", () => { s.targets.splice(i, 1); changeDraft(); });
+    row.append(el("span", { class: "auto-label" }, "목표가"),
+      speciesInput(t.species ? speciesLabel(t.species) : "", "목표 어종", (v) => { t.species = v; changeDraft(); }),
+      select(SHOP_ALERT_ORIGINS.map((o) => [o, o || "산지 전체"]), t.origin || "", (v) => { t.origin = v; changeDraft(); }, "목표 산지"),
+      number(t.max_price, "목표 가격", (v) => { t.max_price = v; }), el("span", {}, "원/kg 이하"), remove);
+    body.append(row);
+  });
+  const add = el("button", { type: "button", class: "step-btn", id: "shopTargetAdd" }, "＋ 목표가 추가");
+  add.addEventListener("click", () => { s.targets.push({ species: "", origin: "", max_price: 30000 }); changeDraft(); });
+  const first = el("div", { class: "rule-head" });
+  first.append(add);
+  const drop = el("div", { class: "rule-head" });
+  drop.append(toggle(s.drop.enabled, "가격 인하", (v) => { s.drop.enabled = v; }), el("span", {}, "같은 가게 직전 시세보다"),
+    number(s.drop.pct, "인하율", (v) => { s.drop.pct = v; }), el("span", {}, "% 이상 내림"));
+  const restock = el("div", { class: "rule-head" });
+  restock.append(toggle(s.restock.enabled, "재입고", (v) => { s.restock.enabled = v; }), el("span", {}, "모든 가게에서"),
+    number(s.restock.days, "재입고 기준 일수", (v) => { s.restock.days = v; }), el("span", {}, "일 넘게 없다가 나옴"));
+  const watch = el("div", { class: "watch-extra" });
+  watch.append(el("span", { class: "auto-label" }, "관심 어종"));
+  if (!s.species.length) watch.append(el("span", {}, "전체"));
+  s.species.forEach((name) => {
+    const tag = el("span", { class: "chip extra" }, speciesLabel(name));
+    const remove = el("button", { type: "button", class: "remove", "aria-label": `관심 어종 ${name} 빼기` }, "×");
+    remove.addEventListener("click", () => { s.species = s.species.filter((x) => x !== name); changeDraft(); });
+    tag.append(remove);
+    watch.append(tag);
+  });
+  watch.append(speciesInput("", "관심 어종 추가", (v) => { if (v && !s.species.includes(v)) s.species.push(v); changeDraft(); }));
+  body.append(first, drop, restock, watch);
+  box.replaceChildren(toggle(s.enabled, "가게 시세 알림 켜기", (v) => { s.enabled = v; }), body);
+}
+
 function renderAlertEditor() {
   renderAuto();
+  renderShopAlerts();
   renderRules();
-  const errors = [...validateAuto(alertDraft.auto), ...validateAlerts(alertDraft)];
+  const errors = [...validateAuto(alertDraft.auto), ...validateShop(alertDraft.shop), ...validateAlerts(alertDraft)];
   const list = document.getElementById("ruleErrors");
   list.replaceChildren(...errors.map((e) => el("li", {}, e)));
   const dirty = JSON.stringify(cleanConfig(alertDraft)) !== JSON.stringify(cleanConfig(JSON.parse(savedAlerts)));
@@ -2037,7 +2143,9 @@ function renderAlerts() {
   const list = el("datalist", { id: "ruleSpeciesList" });
   list.append(el("option", { value: "*" }, "표본이 많은 어종 전체"));
   DATA.species.forEach((s) => list.append(el("option", { value: s }, speciesLabel(s))));
-  document.getElementById("view-alert").append(list);
+  const shopList = el("datalist", { id: "shopAlertSpecies" });
+  DATA.species.forEach((s) => shopList.append(el("option", { value: speciesLabel(s) })));
+  document.getElementById("view-alert").append(list, shopList);
   document.getElementById("ghToken").value = load("nr.ghToken", "");
   document.getElementById("editLink").href = `https://github.com/${DATA.repo}/edit/main/alerts.json`;
   document.getElementById("ruleAdd").addEventListener("click", () => { alertDraft.rules.push(newRule()); changeDraft(); });

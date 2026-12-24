@@ -38,6 +38,8 @@
 | `index.html` | GitHub Pages가 서빙하는 대시보드 |
 | `shops.py` | 수집폰이 올린 가게 시세표 원문(`data/shops/inbox/날짜.jsonl`)에서 품목별 어종·산지 구분·세부·kg당 가격·크기·반 마리 여부를 뽑아 `data/shops/prices.json`으로 모음. 페이지의 '가게 시세' 탭이 이 파일을 읽어 어종별로 묶고 같은 날 경락가와 비교함. 시험용(이름에 '테스트') 메시지는 뺌 |
 | `.github/workflows/shops.yml` | 수집폰이 `data/shops/inbox/`에 푸시하면 `shops.py`를 돌려 `prices.json`을 다시 만듦 |
+| `shop_alerts.py` | 가게 시세 알림(목표가·인하·재입고) 판정과 ntfy 발송. 설정은 `alerts.json`의 `shop`, 보낸 기록은 `data/shops/alerts_sent.json` |
+| `.github/workflows/shop-alerts.yml` | 수집폰이 `prices.json`이나 `status.json`을 올릴 때마다 `shop_alerts.py --send`를 돌림 |
 | `.githooks/pre-push` | push 전에 `ruff check .`와 `pytest -m "not browser"`를 돌려 실패하면 막음(`data/`만 바뀐 push는 건너뜀). 켜기: `git config core.hooksPath .githooks` |
 | `CLAUDE.md` | 이 저장소에서 일하는 Claude 세션(수집폰 포함)의 push·PR 규칙 |
 | `history.json` | 쌓인 원본 전체의 어종·상태별 일별 요약(평균가·고가·저가·경락량). 시세 차트에서 30일보다 긴 기간을 고르면 불러옴 |

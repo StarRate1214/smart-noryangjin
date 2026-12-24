@@ -1094,3 +1094,32 @@ def test_first_visit_opens_today_tab_and_tab_order(page):
     page.reload()
     page.wait_for_selector("#weekTable tbody tr", state="attached")
     assert not page.is_hidden("#view-price")  # 다음부터는 마지막에 연 탭
+
+
+def test_shop_alert_editor_builds_config(page):
+    open_alert_tab(page)
+    page.click("#shopTargetAdd")
+    assert "어종을 넣으세요" in page.inner_text("#ruleErrors")
+    species = page.locator('#shopAlertBox input[aria-label="목표 어종"]')
+    species.fill("광어")  # 통상명으로 넣어도 시장 표기로 저장한다
+    species.dispatch_event("change")
+    page.locator('#shopAlertBox select[aria-label="목표 산지"]').select_option("국내산")
+    price = page.locator('#shopAlertBox input[aria-label="목표 가격"]')
+    price.fill("33000")
+    price.dispatch_event("change")
+    page.locator('#shopAlertBox .switch', has_text="재입고").click()
+    shop = json.loads(page.inner_text("#jsonPreview"))["shop"]
+    assert shop["targets"] == [{"species": "넙치", "origin": "국내산", "max_price": 33000}]
+    assert shop["restock"]["enabled"] is False and shop["drop"] == {"enabled": True, "pct": 10}
+    assert alerts.validate({"rules": [], "shop": shop}) == [] and page.inner_text("#ruleErrors") == ""
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+
+
+def test_shop_alert_link_opens_shop_tab(page, site):
+    page.goto("about:blank")  # 알림을 눌렀을 때처럼 새로 연다
+    page.goto(site["url"] + "#shops?species=방어")
+    page.wait_for_selector("#shopList .shop-group")
+    assert not page.is_hidden("#view-shops")
+    heads = page.locator("#shopList .shop-group h3").all_inner_texts()
+    assert heads and all(h.startswith("방어") for h in heads)

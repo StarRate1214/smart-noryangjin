@@ -88,7 +88,27 @@ AUTO_DEFAULT = {
 MAJOR_WINDOW = 10
 MAJOR_LOTS = 5
 
-DEFAULT_CONFIG = {"auto": AUTO_DEFAULT, "rules": []}
+# 가게 시세 알림(shop_alerts.py). species 는 인하·재입고를 볼 관심 어종이고, 비우면 전체다
+SHOP_DEFAULT = {
+    "enabled": True,
+    "targets": [],  # {"species": "방어", "origin": "일본산"(비우면 전체), "max_price": 33000}
+    "species": [],
+    "drop": {"enabled": True, "pct": 10},
+    "restock": {"enabled": True, "days": 5},
+}
+SHOP_ORIGINS = ("", "국내산", "일본산", "중국산", "노르웨이산", "러시아산")
+
+DEFAULT_CONFIG = {"auto": AUTO_DEFAULT, "rules": [], "shop": SHOP_DEFAULT}
+
+
+def normalize_shop(shop):
+    """빠진 값은 기본값으로 채운다. 이 설정이 생기기 전의 alerts.json 도 기본값으로 읽는다."""
+    shop = shop or {}
+    out = json.loads(json.dumps(SHOP_DEFAULT))
+    out.update({k: v for k, v in shop.items() if k in ("enabled", "targets", "species")})
+    for part in ("drop", "restock"):
+        out[part].update(shop.get(part) or {})
+    return out
 
 
 def normalize_auto(auto):
@@ -176,10 +196,30 @@ def validate_auto(auto):
     return errors
 
 
+def validate_shop(shop):
+    errors = []
+    whole = lambda v, lo, hi: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi  # noqa: E731
+    for i, target in enumerate(shop["targets"], 1):
+        if not target.get("species"):
+            errors.append(f"가게 시세 목표 {i}: 어종이 비었습니다")
+        if target.get("origin", "") not in SHOP_ORIGINS:
+            errors.append(f"가게 시세 목표 {i}: 산지는 {list(SHOP_ORIGINS)} 중 하나입니다")
+        if not whole(target.get("max_price"), 1000, 1000000):
+            errors.append(f"가게 시세 목표 {i}: 가격은 1,000~1,000,000원입니다")
+    if not (isinstance(shop["species"], list) and all(isinstance(x, str) and x for x in shop["species"])):
+        errors.append("가게 시세: 관심 어종은 어종 이름 목록입니다")
+    if not whole(shop["drop"]["pct"], 1, 60):
+        errors.append("가게 시세: 인하율은 1~60% 입니다")
+    if not whole(shop["restock"]["days"], 1, 30):
+        errors.append("가게 시세: 재입고 기준은 1~30일입니다")
+    return errors
+
+
 def validate(config):
     """설정의 형식 오류를 문장으로 돌려준다. 페이지의 편집기와 같은 규칙이다."""
     errors = []
     errors += validate_auto(normalize_auto(config.get("auto")))
+    errors += validate_shop(normalize_shop(config.get("shop")))
     for i, raw in enumerate(config.get("rules", []), 1):
         rule = normalize_rule(raw)
         where = f"규칙 {i}"

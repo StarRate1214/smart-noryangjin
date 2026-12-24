@@ -345,3 +345,17 @@ def test_partial_revision_does_not_sell_out_others():
     assert got["참돔"]["price"] == 18000 and got["참돔"]["price_first"] == 20000
     rows = shops.merge_revisions("2026-12-18", "가게", [("t1", [a, b]), ("t2", [b2])])
     assert {r["name"]: r for r in rows}["방어"]["sold_out"]
+
+
+def test_price_change_notice_is_not_an_item():
+    # 윤호수산 12/24: 구역 제목에 인상 안내를 붙여 썼다. 1,500원짜리 품목이 아니고, 구역은 노르웨이로 바뀐다
+    text = "###일본산###\n일산방어(6k)ㅡ42000\n###노르웨이## 내일부터1500원정도인상\n연어1k20000(6~7k사이)\n"
+    items, notes, bad = shops.parse_message(text)
+    assert [(i["name"], i["price"], i["origin"]) for i in items] == [
+        ("방어", 42000, "일본산"), ("연어", 20000, "노르웨이산")]
+    assert any("인상" in n for n in notes) and bad == []
+
+
+def test_lowered_price_is_still_an_item():
+    items, _, _ = shops.parse_message("***국내산***\n방어 28000원 인하 (8~10kg)\n")
+    assert [(i["name"], i["price"]) for i in items] == [("방어", 28000)]

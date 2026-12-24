@@ -96,6 +96,10 @@ NUMBERED = re.compile(r"\s*(\d+\s*번)$")
 # 크기 뒤에 붙는 '(마리)'는 반 마리가 안 된다는 뜻이다
 WHOLE_ONLY = re.compile(r"^(?:한\s*)?마리$")
 PAREN = re.compile(r"\(([^()]*)\)")
+# '노르웨이 내일부터1500원정도인상'처럼 얼마 오르고 내린다는 안내. 품목 가격이 아니다.
+# '방어 28000원 인하'는 내린 값 자체일 수 있어 5,000원 미만만 안내로 본다
+PRICE_CHANGE = re.compile(
+    r"(?<![\d.,])(?P<n>\d{1,2}[.,]?\d{3}|\d{3})\s*원?\s*(?:정도|가량|씩)?\s*(?:인상|인하|상승|하락)")
 
 
 def clean(text):
@@ -165,6 +169,11 @@ def split_prefixes(name):
                 name, changed = rest, True
                 break
     return name, words, origin
+
+
+def price_change(line):
+    m = PRICE_CHANGE.search(line)
+    return bool(m) and int(re.sub(r"[.,]", "", m.group("n"))) < 5000
 
 
 def origin_group(line):
@@ -300,6 +309,13 @@ def parse_message(text):
     for raw in text.splitlines():
         line = clean(raw)
         if not line:
+            continue
+        if price_change(line):
+            # 구역 제목에 붙여 쓴 안내면('###노르웨이## 내일부터…') 구역은 바꾼다
+            found = origin_group(line) if raw.lstrip().startswith(("#", "*", "●", "○", "■")) else None
+            if found:
+                group, headed = found, True
+            notes.append(line.strip("()"))
             continue
         if pending and LONE_PRICE.match(line):
             # 가격은 이름·크기 괄호 바로 뒤에 끼워 넣는다('연어 최상급(6~8kg) 20.000원 전날주문...')
@@ -490,6 +506,8 @@ def choose(text, items, bad, allow_api):
         return items, bad, []
     rows = []
     for i in llm:
+        if price_change(clean(i.get("line") or "")):
+            continue
         row = from_llm(i)
         row["origin"] = llm_origin(row["origin"])
         row["_line"] = _squash(i["line"])

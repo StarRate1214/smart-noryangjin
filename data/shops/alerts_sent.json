@@ -1,0 +1,26 @@
+[
+ {
+  "date": "2026-12-25",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "농어",
+  "origin": "국내산",
+  "price": 28000
+ },
+ {
+  "date": "2026-12-25",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "방어",
+  "origin": "국내산",
+  "price": 22000
+ },
+ {
+  "date": "2026-12-25",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "방어",
+  "origin": "국내산",
+  "price": 25000
+ }
+]

@@ -30,5 +30,21 @@
   "species": "방어",
   "origin": "국내산",
   "price": 23000
+ },
+ {
+  "date": "2026-12-26",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "방어",
+  "origin": "국내산",
+  "price": 22000
+ },
+ {
+  "date": "2026-12-26",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "참돔",
+  "origin": "국내산",
+  "price": 24000
  }
 ]

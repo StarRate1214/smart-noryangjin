@@ -22,5 +22,13 @@
   "species": "방어",
   "origin": "국내산",
   "price": 25000
+ },
+ {
+  "date": "2026-12-25",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "방어",
+  "origin": "국내산",
+  "price": 23000
  }
 ]

@@ -46,5 +46,13 @@
   "species": "참돔",
   "origin": "국내산",
   "price": 24000
+ },
+ {
+  "date": "2026-12-26",
+  "kind": "drop",
+  "shop": "오복상회",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 33700
  }
 ]

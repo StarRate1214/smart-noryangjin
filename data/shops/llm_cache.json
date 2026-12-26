@@ -21117,6 +21117,142 @@
   ],
   "model": "gemini-3.8-flash"
  },
+ "fac2cf33897a5b0091de1dbaca5b5056c9146aaf": {
+  "at": "2026-12-26T01:05:07+00:00",
+  "items": [
+   {
+    "detail": "SSS 축양 정품 상태최강",
+    "half": true,
+    "line": "SSS 축양방어 24.000원 (7.5~9kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "7.5~9kg",
+    "origin": "국내산",
+    "price": 24000,
+    "price_text": "24.000원",
+    "size_max": 9,
+    "size_min": 7.5,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 축양 정품 상태최강 (통통하고좋습니다)",
+    "half": true,
+    "line": "SS 축양방어 22.000원 (4.5~5.5kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "4.5~5.5kg",
+    "origin": "국내산",
+    "price": 22000,
+    "price_text": "22.000원",
+    "size_max": 5.5,
+    "size_min": 4.5,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강",
+    "half": true,
+    "line": "SSS 참돔(통영) 28.000원(2.4~2.8kg⬇️) 정품 상태최강",
+    "name": "참돔",
+    "note": "2.4~2.8kg",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "28.000원",
+    "size_max": 2.8,
+    "size_min": 2.4,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 정품 상태최강 (통통한 정품참돔입니다)",
+    "half": true,
+    "line": "SS참돔(통영) 26.000원 (2~2.3kg↕️) 정품 상태최강",
+    "name": "참돔",
+    "note": "2~2.3kg",
+    "origin": "국내산",
+    "price": 26000,
+    "price_text": "26.000원",
+    "size_max": 2.3,
+    "size_min": 2,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS (제주) 정품 상태최강 (알없고 살찐 최상급 광어입니다)",
+    "half": true,
+    "line": "SSS 광어 (제주) 36.000원 (2.3~2.7kg) 정품 상태최강",
+    "name": "광어",
+    "note": "2.3~2.7kg",
+    "origin": "국내산",
+    "price": 36000,
+    "price_text": "36.000원",
+    "size_max": 2.7,
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS (제주) 정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "half": true,
+    "line": "SSSS 광어(제주) 38.000원(2.8~3kg) 정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "name": "광어",
+    "note": "2.8~3kg",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": 3,
+    "size_min": 2.8,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 완도 정품 상태최강",
+    "half": false,
+    "line": "SS 완도전복 38.000원 (10~11미) 정품 상태최강",
+    "name": "전복",
+    "note": "10~11미",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": null,
+    "size_min": null,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강 (잘살아있는 정품 방어입니다)",
+    "half": true,
+    "line": "SSS 방어(일본산) 45.000원 (5.8~7kg↕️)정품 상태최강 (잘살아있는 정품 방어입니다)",
+    "name": "방어",
+    "note": "5.8~7kg",
+    "origin": "일본산",
+    "price": 45000,
+    "price_text": "45.000원",
+    "size_max": 7,
+    "size_min": 5.8,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS 정품 상태최강 (아주큰방어는 소량입니다)",
+    "half": true,
+    "line": "SSSS 방어(일본산) 45.000원 (7~9.5kg↕️) 정품 상태최강 (아주큰방어는 소량입니다)",
+    "name": "방어",
+    "note": "7~9.5kg",
+    "origin": "일본산",
+    "price": 45000,
+    "price_text": "45.000원",
+    "size_max": 9.5,
+    "size_min": 7,
+    "sold_out": false
+   },
+   {
+    "detail": "최상급 !!전날주문받아요!!예약판매입니다. !!! 마리주문받습니다!!!",
+    "half": true,
+    "line": "‼️‼️‼️ 20.000원‼️‼️‼️",
+    "name": "연어",
+    "note": "6~8kg",
+    "origin": "노르웨이산",
+    "price": 20000,
+    "price_text": "20.000원",
+    "size_max": 8,
+    "size_min": 6,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
  "fb6571b0ba5eb87db5693b7213fae36e8d550e50": {
   "at": "2026-12-16T05:06:36+00:00",
   "items": [

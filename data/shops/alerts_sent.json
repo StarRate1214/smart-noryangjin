@@ -54,5 +54,13 @@
   "species": "방어",
   "origin": "일본산",
   "price": 33700
+ },
+ {
+  "date": "2026-12-27",
+  "kind": "drop",
+  "shop": "윤호수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 38000
  }
 ]

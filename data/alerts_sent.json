@@ -60,8 +60,10 @@
   "auto:price|능성어|활|avg",
   "auto:price|도다리|활|avg",
   "auto:price|부시리|활|avg",
+  "auto:price|우럭|활|avg",
   "auto:price|점성어|활|avg",
   "auto:price|줄돔#국산|활|avg",
+  "auto:price|참돔#자연산|활|avg",
   "auto:price|참숭어|활|avg"
  ]
 }

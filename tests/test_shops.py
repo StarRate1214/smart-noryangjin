@@ -359,3 +359,25 @@ def test_price_change_notice_is_not_an_item():
 def test_lowered_price_is_still_an_item():
     items, _, _ = shops.parse_message("***국내산***\n방어 28000원 인하 (8~10kg)\n")
     assert [(i["name"], i["price"]) for i in items] == [("방어", 28000)]
+
+
+def _row(detail, price, size=(2.4, 2.8), name="참돔"):
+    return {"name": name, "species": name, "detail": detail, "price": price, "size_min": size[0], "size_max": size[1],
+            "half": False, "origin": "국내산"}
+
+
+def test_merge_joins_same_item_with_reworded_detail():
+    # Gemini 가 판마다 세부를 다르게 적어도 한 품목이다. 앞 표현이 가짜 완판으로 남지 않는다
+    rows = shops.merge_revisions("2026-12-22", "참조은수산", [
+        ("t1", [_row("SS 통영", 28000), _row("SSS 제주", 36000, name="넙치")]),
+        ("t2", [_row("SS 정품 상태최강", 27000), _row("SSS 제주 정품", 36000, name="넙치")])])
+    assert [(r["detail"], r["price"], r.get("sold_out"), r["ts"]) for r in rows] == [
+        ("SS 통영", 27000, None, "t1"), ("SSS 제주", 36000, None, "t1")]
+    assert rows[0]["price_first"] == 28000
+
+
+def test_merge_keeps_different_grade_number_and_kind_apart():
+    rows = shops.merge_revisions("2026-12-22", "가게", [
+        ("t1", [_row("1번", 30000), _row("SS", 28000, (1, 2)), _row("양식", 20000, (3, 4))]),
+        ("t2", [_row("2번", 30000), _row("SSS", 28000, (1, 2)), _row("자연산", 20000, (3, 4))])])
+    assert len(rows) == 6 and sum(bool(r.get("sold_out")) for r in rows) == 3

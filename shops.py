@@ -376,6 +376,42 @@ def item_key(item):
     return (item["name"], item["detail"], item["size_min"], item["size_max"], item.get("origin"))
 
 
+# 이것이 서로 다르면 크기·산지가 같아도 다른 품목이다: 등급, 번호, 양식·자연산·축양
+MARKS = [re.compile(r"(?<![A-Za-z])(?:S{1,5}|A{1,3})(?![A-Za-z])"), re.compile(r"\d+번"),
+         re.compile(r"자연산|양식|축양")]
+
+
+def same_item(a, b):
+    """세부 표현만 다른 같은 품목인가. Gemini 는 같은 줄의 세부를 판마다 조금씩 다르게 적는다('SS 통영' / 'SS 정품')."""
+    if any(a.get(k) != b.get(k) for k in ("species", "origin", "size_min", "size_max")):
+        return False
+    for mark in MARKS:
+        x, y = set(mark.findall(a["detail"])), set(mark.findall(b["detail"]))
+        if x and y and not (x <= y or y <= x):
+            return False
+    return True
+
+
+def match_keys(items, merged):
+    """이번 판 품목마다 앞 판의 어느 품목인지 key 를 정한다. 세부까지 같은 것을 먼저 잇고, 남은 것은 same_item 으로
+    잇는다(값이 같은 것 먼저, 값이 다르면 후보가 하나뿐일 때만). 이을 것이 없으면 새 품목이다."""
+    keys = [item_key(i) if item_key(i) in merged else None for i in items]
+    free = [k for k in merged if k not in keys]
+    for same_price in (True, False):
+        for n, item in enumerate(items):
+            if keys[n] is not None:
+                continue
+            found = [k for k in free if same_item(item, merged[k])]
+            if same_price:
+                found = [k for k in found if merged[k]["price"] == item["price"]]
+            elif len(found) > 1 or sum(k is None and same_item(item, i) for k, i in zip(keys, items)) > 1:
+                continue
+            if found:
+                keys[n] = found[0]
+                free.remove(found[0])
+    return [k if k is not None else item_key(i) for k, i in zip(keys, items)]
+
+
 def merge_revisions(date, shop, revisions):
     """같은 날 같은 가게의 시세표 여러 판(수집폰이 공지를 매시간 다시 읽은 것)을 합친다.
 
@@ -392,10 +428,11 @@ def merge_revisions(date, shop, revisions):
         if not items:
             continue  # 해석된 품목이 없는 판으로 전체를 소진 처리하지 않는다
         present = set()
-        for item in items:
-            key = item_key(item)
+        for key, item in zip(match_keys(items, merged), items):
             present.add(key)
             row = merged.get(key)
+            if row is not None:
+                item = dict(item, detail=row["detail"])  # 세부는 처음 읽은 표현으로 둔다
             if row is None:
                 row = merged[key] = {"date": date, "ts": ts, "shop": shop, **item}
                 if item.get("sold_out"):

@@ -70,5 +70,37 @@
   "species": "방어",
   "origin": "일본산",
   "price": 32000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 35000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "참숭어",
+  "origin": "국내산",
+  "price": 14000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "restock",
+  "shop": "참조은수산",
+  "species": "도다리",
+  "origin": "국내산",
+  "price": 20000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "restock",
+  "shop": "참조은수산",
+  "species": "쥐치",
+  "origin": "국내산",
+  "price": 35000
  }
 ]

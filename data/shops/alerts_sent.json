@@ -182,5 +182,37 @@
   "species": "돌도다리",
   "origin": "국내산",
   "price": 20000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "농어",
+  "origin": "국내산",
+  "price": 22000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "점성어",
+  "origin": "중국산",
+  "price": 13000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "restock",
+  "shop": "노도시",
+  "species": "능성어",
+  "origin": "국내산",
+  "price": 37000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "restock",
+  "shop": "노도시",
+  "species": "청어",
+  "origin": "국내산",
+  "price": 35000
  }
 ]

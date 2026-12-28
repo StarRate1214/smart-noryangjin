@@ -166,5 +166,21 @@
   "species": "참숭어",
   "origin": "국내산",
   "price": 16000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 35000
+ },
+ {
+  "date": "2026-12-29",
+  "kind": "restock",
+  "shop": "성전물산",
+  "species": "돌도다리",
+  "origin": "국내산",
+  "price": 20000
  }
 ]

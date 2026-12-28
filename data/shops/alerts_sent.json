@@ -102,5 +102,21 @@
   "species": "쥐치",
   "origin": "국내산",
   "price": 35000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "윤호수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 32000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "윤호수산",
+  "species": "참숭어",
+  "origin": "국내산",
+  "price": 15000
  }
 ]

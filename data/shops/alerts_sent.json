@@ -134,5 +134,37 @@
   "species": "방어",
   "origin": "일본산",
   "price": 34200
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "감성돔",
+  "origin": "국내산",
+  "price": 33000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "돌가자미",
+  "origin": "국내산",
+  "price": 15000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 35000
+ },
+ {
+  "date": "2026-12-28",
+  "kind": "drop",
+  "shop": "노도시",
+  "species": "참숭어",
+  "origin": "국내산",
+  "price": 16000
  }
 ]

@@ -1,7 +1,4 @@
 {
- "2026-12-15": [
-  "auto:price|방어#수입|활|avg"
- ],
  "2026-12-16": [
   "auto:price|감성돔#수입|활|avg",
   "auto:price|넙치#자연산|활|avg"
@@ -67,5 +64,12 @@
   "auto:price|점성어|활|avg",
   "auto:price|참숭어|활|avg",
   "auto:price|흑점줄전갱이|활|avg"
+ ],
+ "2026-12-30": [
+  "auto:price|도다리|활|avg",
+  "auto:price|방어#수입|활|avg",
+  "auto:price|우럭|활|avg",
+  "auto:price|점성어|활|avg",
+  "auto:price|참숭어|활|avg"
  ]
 }

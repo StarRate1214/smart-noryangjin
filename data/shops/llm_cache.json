@@ -22424,6 +22424,132 @@
   ],
   "model": "gemini-3.8-flash"
  },
+ "ea5fe6a639d45e538f2491f8a10cc8319fa52433": {
+  "at": "2026-12-30T02:07:46+00:00",
+  "items": [
+   {
+    "detail": "양식 제주",
+    "line": "양식제주광어(2.3k)업다운ㅡ34000",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "양식 제주",
+    "line": "양식제주광어(3k)업ㅡ37000",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "37000",
+    "size_min": 3,
+    "sold_out": false
+   },
+   {
+    "detail": "동해 축양",
+    "line": "동해방어축양(6~7k)업다운ㅡ23000",
+    "name": "방어",
+    "origin": "국내산",
+    "price": 23000,
+    "price_text": "23000",
+    "size_min": 6,
+    "sold_out": false
+   },
+   {
+    "detail": "동해 축양",
+    "line": "동해축양방어(10k)업ㅡ30000",
+    "name": "방어",
+    "origin": "국내산",
+    "price": 30000,
+    "price_text": "30000",
+    "size_min": 10,
+    "sold_out": false
+   },
+   {
+    "detail": "통영",
+    "line": "통영도미(1.8~2.2k)업다운 ㅡ26000",
+    "name": "도미",
+    "origin": "국내산",
+    "price": 26000,
+    "price_text": "26000",
+    "size_min": 1.8,
+    "sold_out": false
+   },
+   {
+    "detail": "대천",
+    "line": "대천 참숭어(1.5k)업다운ㅡ16000",
+    "name": "참숭어",
+    "origin": "국내산",
+    "price": 16000,
+    "price_text": "16000",
+    "size_min": 1.5,
+    "sold_out": false
+   },
+   {
+    "detail": "자연산",
+    "line": "자연산 돌도다리(1~1.4k)업다운ㅡ23000 (2마리 남음)",
+    "name": "돌도다리",
+    "note": "2마리 남음",
+    "origin": "국내산",
+    "price": 23000,
+    "price_text": "23000",
+    "size_min": 1,
+    "sold_out": false
+   },
+   {
+    "line": "점성어(4.5~5k)업다운ㅡ17000",
+    "name": "점성어",
+    "origin": "중국산",
+    "price": 17000,
+    "price_text": "17000",
+    "size_min": 4.5,
+    "sold_out": false
+   },
+   {
+    "detail": "일산",
+    "line": "일산방어(4.5k)업다운ㅡ26000 완판",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 26000,
+    "price_text": "26000",
+    "size_min": 4.5,
+    "sold_out": true
+   },
+   {
+    "detail": "일산",
+    "line": "일산방어(5~5.5k)업다운ㅡ29000",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 29000,
+    "price_text": "29000",
+    "size_min": 5,
+    "sold_out": false
+   },
+   {
+    "detail": "일산",
+    "line": "일산방어(6k)업ㅡ30000. 완판",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 30000,
+    "price_text": "30000",
+    "size_min": 6,
+    "sold_out": true
+   },
+   {
+    "line": "연어1k21000(6~7k사이)10시전에주문주세요",
+    "name": "연어",
+    "note": "10시전에주문주세요",
+    "origin": "노르웨이",
+    "price": 21000,
+    "price_text": "1k21000",
+    "size_min": 6,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.8-flash"
+ },
  "ec72384afecf983f14ca417c780d70591a0a7b05": {
   "at": "2026-12-18T01:07:13+00:00",
   "items": [

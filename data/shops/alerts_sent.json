@@ -286,5 +286,21 @@
   "species": "방어",
   "origin": "일본산",
   "price": 28000
+ },
+ {
+  "date": "2026-12-31",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "넙치",
+  "origin": "국내산",
+  "price": 33000
+ },
+ {
+  "date": "2026-12-31",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "돌도다리",
+  "origin": "국내산",
+  "price": 18000
  }
 ]

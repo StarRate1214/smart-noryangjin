@@ -278,5 +278,13 @@
   "species": "방어",
   "origin": "일본산",
   "price": 31000
+ },
+ {
+  "date": "2026-12-30",
+  "kind": "drop",
+  "shop": "오복상회",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 28000
  }
 ]

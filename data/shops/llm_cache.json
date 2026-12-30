@@ -12247,6 +12247,142 @@
   ],
   "model": "gemini-3.8-flash"
  },
+ "95732e082843fe7dc052c4b9cd8b9443b32db397": {
+  "at": "2026-12-30T23:10:09+00:00",
+  "items": [
+   {
+    "detail": "축양, 통영",
+    "half": true,
+    "line": "🅰️축양 방어(통영)kg 3.0만원 (7.0-8.5kg)(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 30000,
+    "price_text": "3.0만원",
+    "size_max": 8.5,
+    "size_min": 7.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": false,
+    "line": "🅰️돌도다리 1번  kg 1.8만원  (2.0-3.0kg)",
+    "name": "돌도다리",
+    "note": "",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "1.8만원",
+    "size_max": 3.0,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": false,
+    "line": "🅰️돌도다리 2번  kg 1.8만원  (1.0위아래kg)",
+    "name": "돌도다리",
+    "note": "1.0위아래kg",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "1.8만원",
+    "size_max": 1.0,
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "양식",
+    "half": false,
+    "line": "🅰️참숭어 (양식) kg 2.5만원 (1.0-1.5kg )",
+    "name": "참숭어",
+    "note": "",
+    "origin": "국내산",
+    "price": 25000,
+    "price_text": "2.5만원",
+    "size_max": 1.5,
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️도미 (1번)     kg 2.9만원 (2.5-3.0kg) (반/반)",
+    "name": "도미",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 29000,
+    "price_text": "2.9만원",
+    "size_max": 3.0,
+    "size_min": 2.5,
+    "sold_out": false
+   },
+   {
+    "detail": "완도",
+    "half": true,
+    "line": "🅰️광어  (완도)  kg3.7만원(3.5-4.0kg↕️)(반/반)",
+    "name": "광어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "3.7만원",
+    "size_max": 4.0,
+    "size_min": 3.5,
+    "sold_out": false
+   },
+   {
+    "detail": "1번, 제주",
+    "half": true,
+    "line": "🅰️광어 1번(제주)  kg3.3만원(3.5-4.0kg)(반/반)",
+    "name": "광어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 33000,
+    "price_text": "3.3만원",
+    "size_max": 4.0,
+    "size_min": 3.5,
+    "sold_out": false
+   },
+   {
+    "detail": "2번, 제주",
+    "half": false,
+    "line": "🅰️광어 2번(제주) kg3.3만원(2.0-2.5kg)",
+    "name": "광어",
+    "note": "",
+    "origin": "국내산",
+    "price": 33000,
+    "price_text": "3.3만원",
+    "size_max": 2.5,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️방 어(1번)    kg 3.5만원  (5.5-6.5kg )(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "일본산",
+    "price": 35000,
+    "price_text": "3.5만원",
+    "size_max": 6.5,
+    "size_min": 5.5,
+    "sold_out": false
+   },
+   {
+    "detail": "",
+    "half": false,
+    "line": "🅰️강담돔           kg 6.5만원    (1.2-1.6kg)",
+    "name": "강담돔",
+    "note": "",
+    "origin": "일본산",
+    "price": 65000,
+    "price_text": "6.5만원",
+    "size_max": 1.6,
+    "size_min": 1.2,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
  "97710d71f609135802c59cbb8360428fd7e8108d": {
   "at": "2026-12-19T01:06:31+00:00",
   "items": [

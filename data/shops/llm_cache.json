@@ -3220,6 +3220,103 @@
   ],
   "model": "gemini-3.5-flash-lite"
  },
+ "292d040357f20da11212b3d0ebffb79ce7be7a01": {
+  "at": "2026-12-31T23:05:29+00:00",
+  "items": [
+   {
+    "detail": "양식 제주, 업다운",
+    "half": false,
+    "line": "양식제주광어(2.3k)업다운ㅡ34000",
+    "name": "광어",
+    "note": "업다운",
+    "origin": "국내산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_max": 2.3,
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "양식 제주, 업",
+    "half": false,
+    "line": "양식제주광어(3k)업ㅡ37000",
+    "name": "광어",
+    "note": "업",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "37000",
+    "size_max": 3,
+    "size_min": 3,
+    "sold_out": false
+   },
+   {
+    "detail": "통영, 업다운",
+    "half": false,
+    "line": "통영도미(2~2.2k)업다운 ㅡ27000",
+    "name": "도미",
+    "note": "업다운",
+    "origin": "국내산",
+    "price": 27000,
+    "price_text": "27000",
+    "size_max": 2.2,
+    "size_min": 2,
+    "sold_out": false
+   },
+   {
+    "detail": "자연산, 업",
+    "half": false,
+    "line": "자연산 민농어(3k)업ㅡ28000 어제오로시해났음",
+    "name": "민농어",
+    "note": "업, 어제오로시해났음",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "28000",
+    "size_max": 3,
+    "size_min": 3,
+    "sold_out": false
+   },
+   {
+    "detail": "일산, 업다운",
+    "half": false,
+    "line": "일산방어(5~5.5k)업다운ㅡ34000",
+    "name": "방어",
+    "note": "업다운",
+    "origin": "일본산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_max": 5.5,
+    "size_min": 5,
+    "sold_out": false
+   },
+   {
+    "detail": "일산, 업",
+    "half": false,
+    "line": "일산방어(6k)업ㅡ34000",
+    "name": "방어",
+    "note": "업",
+    "origin": "일본산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_max": 6,
+    "size_min": 6,
+    "sold_out": false
+   },
+   {
+    "detail": "6~7k사이",
+    "half": false,
+    "line": "연어1k21000(6~7k사이)10시전에주문주세요",
+    "name": "연어",
+    "note": "10시전에주문주세요",
+    "origin": "노르웨이산",
+    "price": 21000,
+    "price_text": "21000",
+    "size_max": 7,
+    "size_min": 6,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
  "2b1aef70806fa5527d3f8aa62b19034df2d07dea": {
   "at": "2026-12-16T05:35:18+00:00",
   "items": [
@@ -9194,6 +9291,128 @@
   ],
   "model": "gemini-3.5-flash-lite"
  },
+ "677ef3302f2de0544c7f17ce757b65c3d7af0bef": {
+  "at": "2026-12-31T23:06:07+00:00",
+  "items": [
+   {
+    "detail": "SSS 자연산 정품 상태최강",
+    "line": "SSS 자연산 도다리 18.000원 (1~1.8kg↕️) 정품 상태최강",
+    "name": "도다리",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "18.000원",
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS 자연산 정품상태최강",
+    "line": "SSSS 자연산 도다리 20.000원 (2~3kg↕️) 정품상태최강",
+    "name": "도다리",
+    "origin": "국내산",
+    "price": 20000,
+    "price_text": "20.000원",
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 자연산 정품 상태최강",
+    "line": "SSS 자연산 줄돔 80.000원 (800↕️) 정품 상태최강",
+    "name": "줄돔",
+    "origin": "국내산",
+    "price": 80000,
+    "price_text": "80.000원",
+    "size_min": 0.8,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 자연산 정품 상태최강",
+    "line": "SS 자연산 줄돔 60.000원 (500↕️) 정품 상태최강",
+    "name": "줄돔",
+    "origin": "국내산",
+    "price": 60000,
+    "price_text": "60.000원",
+    "size_min": 0.5,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 통영 정품 상태최강",
+    "line": "SSS 참돔(통영) 29.000원(2~2.5kg↕️) 정품 상태최강",
+    "name": "참돔",
+    "note": "통통한 정품참돔입니다",
+    "origin": "국내산",
+    "price": 29000,
+    "price_text": "29.000원",
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 제주 정품 상태최강",
+    "line": "SSS 광어 (제주) 34.000원 (2.3~2.5kg) 정품 상태최강",
+    "name": "광어",
+    "note": "알없고 살찐 최상급 광어입니다",
+    "origin": "국내산",
+    "price": 34000,
+    "price_text": "34.000원",
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS 제주 정품 상태최강 알없고 살찐 정품 최상급",
+    "line": "SSSS 광어(제주) 37.000원(2.7~3.3kg) 정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "37.000원",
+    "size_min": 2.7,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 완도 정품 상태최강",
+    "line": "SS 완도전복 38.000원 (10~11미) 정품 상태최강",
+    "name": "전복",
+    "note": "10~11미",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_min": null,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 범돔 정품 상태최강",
+    "line": "SSS 강담돔(범돔) 60.000원 (900~1kg↕️) 정품 상태최강",
+    "name": "강담돔",
+    "origin": "일본산",
+    "price": 60000,
+    "price_text": "60.000원",
+    "size_min": 0.9,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강",
+    "line": "SSS 방어(일본산) 35.000원(5.7~6.3kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "최상급방어, 지정어렵고 근접사이즈 맞춰드림",
+    "origin": "일본산",
+    "price": 35000,
+    "price_text": "35.000원",
+    "size_min": 5.7,
+    "sold_out": false
+   },
+   {
+    "detail": "최상급",
+    "half": true,
+    "line": "연어 최상급(6~8kg) !!전날주문받아요!!예약판매입니다. !!! 마리주문받습니다!!!",
+    "name": "연어",
+    "note": "전날주문받아요 예약판매 마리주문 반마리는 전날매칭시 진행",
+    "origin": "노르웨이",
+    "price": 21000,
+    "price_text": "21.000원",
+    "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.8-flash"
+ },
  "6a2988d12b59f89ba355d15ce6a3c09df7d0212f": {
   "at": "2026-12-16T05:35:54+00:00",
   "items": [
@@ -10898,6 +11117,155 @@
     "price_text": "20000",
     "size_max": 7.0,
     "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
+ "7f7ec0a2fb1e2eea5dcaaca6c25c848e92b2d119": {
+  "at": "2026-12-31T23:05:13+00:00",
+  "items": [
+   {
+    "detail": "축양, 통영",
+    "half": true,
+    "line": "🅰️축양 방어(통영)kg 3.0만원 (7.0-8.9kg)(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 30000,
+    "price_text": "3.0만원",
+    "size_max": 8.9,
+    "size_min": 7.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": false,
+    "line": "🅰️돌도다리 1번  kg 1.8만원  (2.0-3.0kg)",
+    "name": "돌도다리",
+    "note": "",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "1.8만원",
+    "size_max": 3.0,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": false,
+    "line": "🅰️돌도다리 2번  kg 1.8만원  (1.0위아래kg)",
+    "name": "돌도다리",
+    "note": "1.0위아래kg",
+    "origin": "국내산",
+    "price": 18000,
+    "price_text": "1.8만원",
+    "size_max": 1.0,
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "양식",
+    "half": false,
+    "line": "🅰️참숭어 (양식) kg 2.5만원 (1.0-1.5kg )",
+    "name": "참숭어",
+    "note": "",
+    "origin": "국내산",
+    "price": 25000,
+    "price_text": "2.5만원",
+    "size_max": 1.5,
+    "size_min": 1.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️도미 (1번)     kg 2.9만원 (2.5-3.0kg) (반/반)",
+    "name": "도미",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 29000,
+    "price_text": "2.9만원",
+    "size_max": 3.0,
+    "size_min": 2.5,
+    "sold_out": false
+   },
+   {
+    "detail": "완도",
+    "half": true,
+    "line": "🅰️광어  (완도)  kg3.7만원(3.5-4.0kg↕️)(반/반)",
+    "name": "광어",
+    "note": "3.5-4.0kg↕️, 반/반",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "3.7만원",
+    "size_max": 4.0,
+    "size_min": 3.5,
+    "sold_out": false
+   },
+   {
+    "detail": "1번, 제주",
+    "half": true,
+    "line": "🅰️광어 1번(제주)  kg3.3만원(3.3-3.8kg)(반/반)",
+    "name": "광어",
+    "note": "반/반",
+    "origin": "국내산",
+    "price": 33000,
+    "price_text": "3.3만원",
+    "size_max": 3.8,
+    "size_min": 3.3,
+    "sold_out": false
+   },
+   {
+    "detail": "2번, 제주",
+    "half": false,
+    "line": "🅰️광어 2번(제주) kg3.3만원(2.0-2.5kg)",
+    "name": "광어",
+    "note": "",
+    "origin": "국내산",
+    "price": 33000,
+    "price_text": "3.3만원",
+    "size_max": 2.5,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": true,
+    "line": "🅰️방 어(1번)    kg 3.5만원  (5.5-6.5kg )(반/반)",
+    "name": "방어",
+    "note": "반/반",
+    "origin": "일본산",
+    "price": 35000,
+    "price_text": "3.5만원",
+    "size_max": 6.5,
+    "size_min": 5.5,
+    "sold_out": false
+   },
+   {
+    "detail": "1번",
+    "half": false,
+    "line": "🅰️강담돔   1번       kg 7.5    (1.5-1.7kg)",
+    "name": "강담돔",
+    "note": "",
+    "origin": "일본산",
+    "price": 75000,
+    "price_text": "7.5",
+    "size_max": 1.7,
+    "size_min": 1.5,
+    "sold_out": false
+   },
+   {
+    "detail": "2번",
+    "half": false,
+    "line": "🅰️강담돔   2번       kg 6.5    (1.0-1.3kg)",
+    "name": "강담돔",
+    "note": "",
+    "origin": "일본산",
+    "price": 65000,
+    "price_text": "6.5",
+    "size_max": 1.3,
+    "size_min": 1.0,
     "sold_out": false
    }
   ],

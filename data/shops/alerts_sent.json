@@ -302,5 +302,21 @@
   "species": "돌도다리",
   "origin": "국내산",
   "price": 18000
+ },
+ {
+  "date": "2026-12-31",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "도다리",
+  "origin": "국내산",
+  "price": 18000
+ },
+ {
+  "date": "2026-12-31",
+  "kind": "drop",
+  "shop": "윤호수산",
+  "species": "참숭어",
+  "origin": "국내산",
+  "price": 15000
  }
 ]

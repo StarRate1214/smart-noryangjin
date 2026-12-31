@@ -318,5 +318,13 @@
   "species": "참숭어",
   "origin": "국내산",
   "price": 15000
+ },
+ {
+  "date": "2027-01-01",
+  "kind": "drop",
+  "shop": "성전물산",
+  "species": "넙치",
+  "origin": "국내산",
+  "price": 33000
  }
 ]

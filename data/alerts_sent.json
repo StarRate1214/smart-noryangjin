@@ -69,5 +69,9 @@
   "auto:price|감성돔#국산|활|avg",
   "auto:price|도다리|활|avg",
   "auto:price|점성어|활|avg"
+ ],
+ "2027-01-02": [
+  "auto:price|방어#수입|활|avg",
+  "auto:price|점성어|활|avg"
  ]
 }

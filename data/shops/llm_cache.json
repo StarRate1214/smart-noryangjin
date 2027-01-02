@@ -5690,6 +5690,115 @@
   ],
   "model": "gemini-3.5-flash-lite"
  },
+ "3c84417354dfafc05665ec6e07869c2123e68cb1": {
+  "at": "2027-01-02T00:04:50+00:00",
+  "items": [
+   {
+    "detail": "완도산, 3k업",
+    "half": false,
+    "line": "완도광어3k업 ㅡ38000",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38000",
+    "size_min": 3.0,
+    "sold_out": false
+   },
+   {
+    "detail": "양식, 제주산, (2.3k)업다운",
+    "half": false,
+    "line": "양식제주광어(2.3k)업다운ㅡ34000",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 34000,
+    "price_text": "34000",
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "양식, 제주산, (3k)업",
+    "half": false,
+    "line": "양식제주광어(3k)업ㅡ37000",
+    "name": "광어",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "37000",
+    "size_min": 3.0,
+    "sold_out": false
+   },
+   {
+    "detail": "통영산, (2~2.2k)업다운",
+    "half": false,
+    "line": "통영도미(2~2.2k)업다운 ㅡ27000",
+    "name": "도미",
+    "origin": "국내산",
+    "price": 27000,
+    "price_text": "27000",
+    "size_max": 2.2,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "축양, 9k업",
+    "half": false,
+    "line": "축양방어9k업ㅡ28000",
+    "name": "방어",
+    "origin": "국내산",
+    "price": 28000,
+    "price_text": "28000",
+    "size_min": 9.0,
+    "sold_out": false
+   },
+   {
+    "detail": "3k",
+    "half": false,
+    "line": "농어3kㅡ30000",
+    "name": "농어",
+    "origin": "중국산",
+    "price": 30000,
+    "price_text": "30000",
+    "size_min": 3.0,
+    "sold_out": false
+   },
+   {
+    "detail": "1.4k",
+    "half": false,
+    "line": "자바리1.4kㅡ28000",
+    "name": "자바리",
+    "origin": "중국산",
+    "price": 28000,
+    "price_text": "28000",
+    "size_min": 1.4,
+    "sold_out": false
+   },
+   {
+    "detail": "소량입니다, (5~6.5k)업다운",
+    "half": false,
+    "line": "일산방어(5~6.5k)업다운ㅡ30000",
+    "name": "방어",
+    "origin": "일본산",
+    "price": 30000,
+    "price_text": "30000",
+    "size_max": 6.5,
+    "size_min": 5.0,
+    "sold_out": false
+   },
+   {
+    "detail": "(6~7k사이)",
+    "half": false,
+    "line": "연어1k21000(6~7k사이)10시전에주문주세요",
+    "name": "연어",
+    "note": "10시전에주문주세요",
+    "origin": "노르웨이산",
+    "price": 21000,
+    "price_text": "21000",
+    "size_max": 7.0,
+    "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
  "3c9c6bb8fec7f2a660da0594eb8ce2e55e6e2f8e": {
   "at": "2026-12-20T13:11:54+00:00",
   "items": [
@@ -15096,6 +15205,142 @@
     "origin": "노르웨이산",
     "price": 21000,
     "price_text": "21.000원",
+    "size_max": 8.0,
+    "size_min": 6.0,
+    "sold_out": false
+   }
+  ],
+  "model": "gemini-3.5-flash-lite"
+ },
+ "a8b362ad5a67956904d7168d75caff53f5740d20": {
+  "at": "2027-01-02T00:06:02+00:00",
+  "items": [
+   {
+    "detail": "SSSS 축양 정품 상태최강",
+    "half": true,
+    "line": "SSSS 축양방어 27.000원 (6.5~8.5kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "정품 상태최강",
+    "origin": "국내산",
+    "price": 27000,
+    "price_text": "27.000원",
+    "size_max": 8.5,
+    "size_min": 6.5,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 축양 정품 상태최강, 알방어입니다 통통하고 좋아요",
+    "half": true,
+    "line": "SSS  축양방어 25.000윈( 4~5kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "알방어입니다 통통하고 좋아요",
+    "origin": "국내산",
+    "price": 25000,
+    "price_text": "25.000윈",
+    "size_max": 5.0,
+    "size_min": 4.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강, 통통한 정품참돔입니다",
+    "half": true,
+    "line": "SSS 참돔(통영) 29.000원(2.2~2.5kg↕️) 정품 상태최강",
+    "name": "참돔",
+    "note": "통통한 정품참돔입니다",
+    "origin": "국내산",
+    "price": 29000,
+    "price_text": "29.000원",
+    "size_max": 2.5,
+    "size_min": 2.2,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강, 알없고 살찐 최상급 광어입니다",
+    "half": true,
+    "line": "SSS 광어 (제주) 35.000원 (2.3~2.5kg) 정품 상태최강",
+    "name": "광어",
+    "note": "알없고 살찐 최상급 광어입니다",
+    "origin": "국내산",
+    "price": 35000,
+    "price_text": "35.000원",
+    "size_max": 2.5,
+    "size_min": 2.3,
+    "sold_out": false
+   },
+   {
+    "detail": "SSSS 정품 최상급, 알없고 살찐 정품 최상급 광어입니다",
+    "half": true,
+    "line": "SSSS 광어(제주) 37.000원(2.7~3.3kg) 정품 상태최강 (알없고 살찐 정품 최상급 광어입니다)",
+    "name": "광어",
+    "note": "알없고 살찐 정품 최상급 광어입니다",
+    "origin": "국내산",
+    "price": 37000,
+    "price_text": "37.000원",
+    "size_max": 3.3,
+    "size_min": 2.7,
+    "sold_out": false
+   },
+   {
+    "detail": "SS 완도 정품 상태최강, 10~11미",
+    "half": false,
+    "line": "SS 완도전복 38.000원 (10~11미) 정품 상태최강",
+    "name": "전복",
+    "note": "10~11미",
+    "origin": "국내산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": null,
+    "size_min": null,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강",
+    "half": true,
+    "line": "SSS 시마아지 (일본산) 38.000원 (2kg↕️) 정품 상태최강",
+    "name": "시마아지",
+    "note": "정품 상태최강",
+    "origin": "일본산",
+    "price": 38000,
+    "price_text": "38.000원",
+    "size_max": 2.0,
+    "size_min": 2.0,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 범돔 정품 상태최강",
+    "half": true,
+    "line": "SSS 강담돔(범돔) 60.000원 (900~1kg↕️) 정품 상태최강",
+    "name": "강담돔",
+    "note": "정품 상태최강",
+    "origin": "일본산",
+    "price": 60000,
+    "price_text": "60.000원",
+    "size_max": 1.0,
+    "size_min": 0.9,
+    "sold_out": false
+   },
+   {
+    "detail": "SSS 정품 상태최강",
+    "half": true,
+    "line": "SSS 방어(일본산) 30.000원(5.3~6.5kg↕️) 정품 상태최강",
+    "name": "방어",
+    "note": "현장오셔서 보고사도좋습니다 최상급방어입니다",
+    "origin": "일본산",
+    "price": 30000,
+    "price_text": "30.000원",
+    "size_max": 6.5,
+    "size_min": 5.3,
+    "sold_out": false
+   },
+   {
+    "detail": "최상급, 예약판매, 마리주문",
+    "half": true,
+    "line": "‼️‼️‼️ 22.000원‼️‼️‼️",
+    "name": "연어",
+    "note": "전날주문받아요 예약판매입니다 마리주문받습니다",
+    "origin": "노르웨이산",
+    "price": 22000,
+    "price_text": "22.000원",
     "size_max": 8.0,
     "size_min": 6.0,
     "sold_out": false

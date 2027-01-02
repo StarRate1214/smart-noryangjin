@@ -334,5 +334,21 @@
   "species": "방어",
   "origin": "일본산",
   "price": 22000
+ },
+ {
+  "date": "2027-01-02",
+  "kind": "drop",
+  "shop": "윤호수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 30000
+ },
+ {
+  "date": "2027-01-02",
+  "kind": "drop",
+  "shop": "참조은수산",
+  "species": "방어",
+  "origin": "일본산",
+  "price": 30000
  }
 ]
